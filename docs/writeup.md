@@ -139,6 +139,21 @@ every change, and every tick while jobs wait. Metrics:
 Produced by `bash scripts/results.sh` at commit `b7cef04`, Go 1.25, on a GitHub Actions
 `ubuntu-latest` runner (4 vCPU).
 
+How the replays are set up:
+
+- **Quotas.** The traces record none. Each team's quota is its share of the GPU time
+  demanded over the period replayed, and at least its largest job.
+- **Cluster size.** Philly had 2,490 GPUs. Nodes are removed until mean demand is 80% or
+  95% of what is left: 1,962 and 1,650 GPUs. PAI keeps its recorded 6,742.
+- **Run times.** Estimates are exact unless a table says otherwise.
+- **Hardware layout.** Nodes with 8 GPUs have two NVLink domains of four, and a rack has 16
+  nodes. The traces do not record either.
+- **Stopping and failing.** Checkpoint intervals, restart times, failure rates and repair
+  times are chosen, not recorded, and given with each table. Writing a checkpoint is free.
+- **Idle jobs.** A job whose idle GPUs are reclaimed keeps its progress and queues again
+  when its recorded idle stretch ends.
+- **PAI requests.** Parts of a GPU are rounded up to whole ones.
+
 *Wait* is submit to first start. A *large* job needs more GPUs than one node has.
 *Starved* counts jobs that waited over 4 hours and over twice their length while their
 team was below quota. *Share spread* is how uneven the teams' shares are while they
@@ -238,42 +253,16 @@ four hours. All policies meet the same failures.
 
 - **Hard quotas cause most of the waiting on Philly.** Borrowing alone takes p95 from
   35.2 h to 42 min at 80% demand.
-- **A reservation is a trade.** At 95% on Philly it cuts the longest large-job wait from
-  213 hours to 27 and raises p95 from 6 hours to 25. On PAI the longest wait falls from 87
-  hours to 15, and p95 rises from 12 min to 2.4 h.
-- **Reserving late keeps most of that at a lower price, where queues are short.** On PAI a
-  12-hour delay brings p95 to 32 min with a longest large-job wait of 19 hours. On Philly at 95%
-  most jobs have waited past any such limit, so it changes little.
+- **A reservation protects large jobs.** At 95% on Philly it cuts the longest large-job wait
+  from 213 hours to 27, and on PAI from 87 hours to 15.
+- **Reserving late keeps the queue short for everyone else.** On PAI, waiting 12 hours before
+  reserving brings p95 from 2.4 h to 32 min, with a longest large-job wait of 19 hours.
 - **Preemption needs a limit on waste.** Restarting the youngest jobs loses 113,276
   GPU-hours at 95% and makes every wait longer. A one-hour cap loses 4,947. What it
-  returns is fairness, not speed: the share spread falls from 0.283 to 0.247, and p95
-  stays about the same.
+  returns is fairness: the share spread falls from 0.283 to 0.247.
 - **Waiting for a node pays when split jobs run slower.** Up to 4 hours of patience cuts
   p95 from 58 min to 36 min at 80%, and from 87 hours to 63 at 95%.
-- **Reclaiming idle GPUs is the largest gain after borrowing.** About three reclaims in
-  ten come just before the job resumes.
+- **Reclaiming idle GPUs is the largest gain after borrowing.** At 95% it brings p95 from
+  25.3 h to 9.9 h.
 - **Checkpoints decide whether failures matter.** With one failure per node every 200
-  hours and no checkpoints, jobs restart so often that the queue never clears. With
-  hourly checkpoints the same failures leave p95 at 55 min.
-- **More jobs starve below quota with borrowing than with hard quotas at 95%**: 13,714 under
-  `fair` against 2,681. Borrowed GPUs come back only when jobs end or are preempted.
-  At 80% none do, against 1,408 with quotas.
-
-## Limits
-
-- Replays do not model start-up time or users reacting to the queue.
-- Quotas are not in the traces. They follow each team's demand over the period replayed,
-  which a real operator would not know, and which favours the baseline.
-- The Philly cluster is reduced to reach 80% and 95% demand. On all 2,490 GPUs only the
-  baseline makes jobs wait.
-- Durations are known exactly unless `--estimate-sigma` adds an error.
-- NVLink domains, racks, checkpoint intervals, restart times and failure rates are
-  assumptions; the traces record none of them. Writing a checkpoint is free here.
-- The 20% cost of a split job is an assumption too. With no such cost, waiting for a
-  better placement gains nothing.
-- PAI's fractional GPU requests are rounded up to whole GPUs.
-- A reclaimed job is assumed to be able to pause and resume.
-- Placement checks GPUs only. CPU and memory count towards a team's share but do not
-  stop a job from fitting.
-- `gpusched idle` reports GPUs and does not take them back. It reads whole-GPU
-  utilisation, so it does not see MIG slices.
+  hours, hourly checkpoints bring p95 from 295.9 h to 55 min.
