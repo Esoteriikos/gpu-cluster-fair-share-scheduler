@@ -39,6 +39,8 @@ func runSimulate(args []string) error {
 	restart := fs.Duration("restart-cost", 0, "time a resumed job holds its GPUs before it makes progress")
 	victims := fs.String("victims", "", "which jobs preemption stops first: youngest, cheapest (least work since a checkpoint); default: the preset's")
 	maxLoss := fs.Duration("max-loss", 0, "never stop a job that would waste more than this per GPU (0 = no limit)")
+	mtbf := fs.Duration("node-mtbf", 0, "mean time between failures of one node (0 = nodes never fail)")
+	repair := fs.Duration("node-repair", 4*time.Hour, "how long a failed node stays down")
 	seed := fs.Int64("seed", 1, "random seed for estimate errors")
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
@@ -100,6 +102,8 @@ func runSimulate(args []string) error {
 	opts.SpreadPenalty = *spread
 	opts.CheckpointEvery = ckpt.Seconds()
 	opts.RestartCost = restart.Seconds()
+	opts.NodeMTBF = mtbf.Seconds()
+	opts.NodeRepair = repair.Seconds()
 	if *victims != "" && *victims != "youngest" && *victims != "cheapest" {
 		return fmt.Errorf("--victims must be youngest or cheapest, not %q", *victims)
 	}

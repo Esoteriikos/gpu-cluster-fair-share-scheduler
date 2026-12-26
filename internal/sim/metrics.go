@@ -85,6 +85,12 @@ type Metrics struct {
 	Preemptions  int     `json:"preemptions"`
 	LostGPUHours float64 `json:"lost_gpu_hours"`
 
+	NodeFailures int `json:"node_failures"`
+	// FailedRuns counts runs a node failure stopped; what they wasted is also
+	// part of LostGPUHours.
+	FailedRuns          int     `json:"failed_runs"`
+	FailureLostGPUHours float64 `json:"failure_lost_gpu_hours"`
+
 	Reclaims          int     `json:"idle_reclaims"`
 	FalseReclaims     int     `json:"idle_false_reclaims"`
 	RecoveredGPUHours float64 `json:"idle_recovered_gpu_hours"`
@@ -143,7 +149,7 @@ func (m *Metrics) advance(now float64) {
 
 // snapshot recomputes the instantaneous values after a state change.
 func (m *Metrics) snapshot(st *State) {
-	m.curAlloc = st.totalGPUs - st.FreeGPUs
+	m.curAlloc = st.totalGPUs - st.FreeGPUs - st.downGPUs
 	idle := 0
 	if st.Opts.Idle.Enabled {
 		for _, r := range st.Running {

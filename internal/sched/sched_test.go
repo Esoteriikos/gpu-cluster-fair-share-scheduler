@@ -500,3 +500,63 @@ func TestSplitDependsOnTheNodesAJobMayUse(t *testing.T) {
 		}
 	}
 }
+
+// A 60-minute job on all four GPUs of node 0, which fails at minute 25 and is
+// back at 35. Checkpoints come every 10 minutes and resuming takes 2.
+func TestNodeFailure(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		nodes          int
+		checkpoint     float64
+		makespan, lost float64 // minutes, GPU-minutes
+	}{
+		{"moves to another node", 2, 10, 25 + 2 + 40, (5 + 2) * 4},
+		{"waits for the repair", 1, 10, 35 + 2 + 40, (5 + 2) * 4},
+		{"starts again without checkpoints", 1, 0, 35 + 60, 25 * 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := cluster(tc.nodes, 4, model.Team{Name: "a", Quota: 4, Weight: 1})
+			m, _ := run(t, c, "fair", func(_ *sched.Options, o *sim.Options) {
+				o.CheckpointEvery, o.RestartCost = tc.checkpoint*minute, 2*minute
+				o.Failures = []sim.Failure{{Node: 0, At: 25 * minute, Repair: 10 * minute}}
+			}, job("j", "a", 0, 4, 60))
+			if m.NodeFailures != 1 || m.FailedRuns != 1 || m.Preemptions != 0 {
+				t.Errorf("failures %d, runs hit %d, preemptions %d; want 1, 1, 0", m.NodeFailures, m.FailedRuns, m.Preemptions)
+			}
+			if math.Abs(m.MakespanH*60-tc.makespan) > 1e-6 {
+				t.Errorf("ended at minute %v, want %v", m.MakespanH*60, tc.makespan)
+			}
+			if math.Abs(m.LostGPUHours*60-tc.lost) > 1e-6 {
+				t.Errorf("lost %v GPU-minutes, want %v", m.LostGPUHours*60, tc.lost)
+			}
+		})
+	}
+}
+
+// Every policy sees the same failures, and no job is lost to them.
+func TestEveryJobSurvivesFailures(t *testing.T) {
+	o := trace.DefaultSynth()
+	o.Jobs = 400
+	tr := trace.Synthetic(o)
+	for _, name := range sched.PresetNames() {
+		t.Run(name, func(t *testing.T) {
+			c := model.UniformCluster("u", 16, 8, "", 4, model.Defaults{})
+			c.SetTeamsFromDemand(tr.Demand(), tr.Largest())
+			jobs := make([]*model.Job, 0, len(tr.Jobs))
+			for _, j := range tr.Jobs {
+				cp := *j
+				jobs = append(jobs, &cp)
+			}
+			m, _ := run(t, c, name, func(_ *sched.Options, o *sim.Options) {
+				o.CheckpointEvery, o.RestartCost = 3600, 300
+				o.NodeMTBF, o.NodeRepair = 20*3600, 2*3600
+			}, jobs...)
+			if m.NodeFailures == 0 || m.FailedRuns == 0 {
+				t.Fatalf("%d node failures hit %d runs; the test needs some", m.NodeFailures, m.FailedRuns)
+			}
+			if m.Completed != len(jobs)-m.Dropped {
+				t.Errorf("%d of %d jobs completed", m.Completed, len(jobs))
+			}
+		})
+	}
+}

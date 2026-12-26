@@ -44,6 +44,12 @@ type Options struct {
 	// when it resumes from the middle: loading the checkpoint and warming up.
 	RestartCost float64     `json:"restart_cost_s"`
 	Idle        IdleOptions `json:"idle"`
+	// NodeMTBF is the mean time between failures of one node, in seconds, and
+	// NodeRepair how long it stays down. Zero means nodes never fail. Failures
+	// lists more of them, at fixed times.
+	NodeMTBF   float64   `json:"node_mtbf_s"`
+	NodeRepair float64   `json:"node_repair_s"`
+	Failures   []Failure `json:"-"`
 	// MaxJobs stops after this many arrivals; zero means all.
 	MaxJobs int `json:"max_jobs,omitempty"`
 }
@@ -62,6 +68,8 @@ const (
 	// In the order they are handled at the same instant.
 	evCompletion eventKind = iota
 	evArrival
+	evRepair
+	evFail
 	evTick
 )
 
@@ -71,6 +79,7 @@ type event struct {
 	seq  int
 	job  *model.Job
 	run  *Running
+	node int
 }
 
 type eventHeap []*event
@@ -148,6 +157,14 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 		push(&event{t: jobs[0].Submit + opts.Tick, kind: evTick})
 		m.begin(jobs[0].Submit, jobs[len(jobs)-1].Submit)
 	}
+	failures := opts.Failures
+	if opts.NodeMTBF > 0 {
+		failures = append(failures[:len(failures):len(failures)], RandomFailures(c, m.windowStart, m.windowEnd, opts.NodeMTBF, opts.NodeRepair, opts.Seed)...)
+	}
+	for _, f := range failures {
+		push(&event{t: f.At, kind: evFail, node: f.Node})
+		push(&event{t: f.At + f.Repair, kind: evRepair, node: f.Node})
+	}
 
 	arrivalsLeft := len(jobs)
 	st.onReturn = func(j *model.Job, at float64) {
@@ -179,6 +196,12 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 			}
 			st.complete(r)
 			dirty = true
+		case evFail:
+			st.failNode(e.node)
+			dirty = true
+		case evRepair:
+			st.repairNode(e.node)
+			dirty = true
 		case evTick:
 			if h.Len() > 0 || st.Queued() > 0 || len(st.Running) > 0 {
 				push(&event{t: st.Now + opts.Tick, kind: evTick})
@@ -209,7 +232,7 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 		// Nothing left that could free GPUs: whatever is still queued can
 		// never start under this policy (for example a job larger than its
 		// team's hard quota). Stop and report it.
-		if arrivalsLeft == 0 && len(st.Running) == 0 && st.Queued() > 0 {
+		if arrivalsLeft == 0 && len(st.Running) == 0 && st.Queued() > 0 && st.downGPUs == 0 {
 			break
 		}
 	}
