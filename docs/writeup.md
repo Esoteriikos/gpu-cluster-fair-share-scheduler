@@ -103,141 +103,177 @@ every change, and every tick while jobs wait. Metrics:
 - Fragmentation: free GPUs on partly used nodes. Split jobs: jobs that fit on
   one node but were placed on several.
 
-## Design
+## Policies
 
-The hard part is doing three things at once. Fair ordering with all-or-nothing
-jobs leaves GPUs free behind a large job that does not fit yet. Filling that gap
-with small jobs can hold the large one back for ever. Taking GPUs back for a team
-below its share throws work away.
+1. `fifo`: the baseline. Submission order, hard quota per team, first node that fits.
+   A job that cannot start is passed over, as Kubernetes does.
+2. `drf`: smallest weighted dominant share first, less a little for every hour waited.
+   Teams may borrow free GPUs.
+3. `drf-topo`: prefers one node, one NVLink domain and one rack.
+4. `drf-topo-backfill`: keeps a place for the first blocked job, worked out from
+   estimated durations. Later jobs may start only if they should finish by then or
+   leave it enough GPUs.
+5. `drf-topo-backfill-preempt`: a team below its quota may stop jobs of teams above
+   theirs, never in a job's first ten minutes and at most twice per job.
+6. `fair`: all of it, with a limit on what each rule may cost. A place is kept only for
+   a job that has waited 12 hours. A split placement is refused for at most 4 hours or
+   a fifth of the job's run. The victims are the jobs that lose least since their last
+   checkpoint, and none may lose more than an hour.
 
-- **Order.** The next job comes from the team with the smallest weighted dominant
-  share. Each hour of waiting raises a job's rank, so no team can be passed over
-  for ever.
-- **Reservation.** When the first job does not fit, the scheduler works out from
-  estimated durations when it will. A later job may start only if it should finish
-  by then, or leaves enough GPUs. This is on by default, because without it nothing
-  limits a large job's wait. `--no-reservation` turns it off.
-- **Placement.** One node, inside one NVLink domain, with the tightest fit. Larger
-  jobs go to the rack that needs the fewest nodes.
-- **Preemption.** Only for a team below its quota, only from teams above theirs,
-  never in a job's first ten minutes, at most twice per job.
-- **Idle GPUs.** The detector reads `DCGM_FI_DEV_GPU_UTIL` in the exporter's own
-  format. The simulator and the `idle` command share it.
+### Rejected
 
-Choices rejected:
+- *A baseline that stops at the first blocked job.* Kubernetes moves on to the next pod,
+  so a stricter baseline would have been easy to beat for the wrong reason.
+- *Counting an overdue job as about to finish.* It showed GPUs that were not free, and
+  small jobs kept passing the reserved one.
+- *Looking only 64 jobs past a blocked one.* On PAI, jobs waiting for one full GPU type
+  hid the rest: p95 5.1 h instead of 2.4 h. The limit is 1,024.
+- *Preempting only when the waiting job gains more GPU-hours than are lost.* It stopped
+  nearly all harm without checkpoints, but with them it also blocked preemptions that
+  gave teams their share back. A cap per victim works in both cases.
+- *Queueing a reclaimed idle job at once.* It took its own GPUs back, and the hours
+  "recovered" were not real. It now returns when its recorded idle stretch ends.
 
-- *Hard quotas*, which leave GPUs free while jobs wait. They stay as the baseline.
-- *Strict order, where nothing passes a blocked job.* On PAI, a job waiting for one
-  GPU type then holds up jobs that need another.
-- *Counting an overdue job as about to finish.* It showed GPUs that were not free,
-  and small jobs kept passing the reserved one.
-- *A baseline that stops at the first blocked job.* Kubernetes moves on to the next
-  pod, so the baseline does too.
+## Results
 
+Produced by `bash scripts/results.sh` at commit `b7cef04`, Go 1.25, on a GitHub Actions
+`ubuntu-latest` runner (4 vCPU).
 
-## Results of the first five schedulers
+*Wait* is submit to first start. A *large* job needs more GPUs than one node has.
+*Starved* counts jobs that waited over 4 hours and over twice their length while their
+team was below quota. *Share spread* is how uneven the teams' shares are while they
+queue; 0 is even. *Useful* is GPU time held by runs that were not thrown away.
 
-Each table replays a public trace through the baseline (`fifo`) and four versions
-of this scheduler, each adding one piece. All numbers come from files in
-`results/`, written by `bash scripts/results.sh` at commit `9521238` with Go 1.25.3 on
-a 14-thread Windows 11 laptop. The hardware affects only how long a replay takes.
-`go run ./cmd/gpusched report "results/*.json"` prints these tables.
+### Philly, demand at 80% of capacity (1,962 GPUs, 80,436 jobs)
 
-*Wait* is submit to first start. *Large-job wait max* is the longest wait of any
-job bigger than one node. *Starved* counts jobs that waited over 4 hours and over twice their length
-while their team was below quota. *Share spread* is how uneven the teams' shares
-are while they queue (0 is even). *Useful* is GPU time held by runs that
-preemption did not throw away.
+| Scheduler | Wait p50 | Wait p95 | Longest large-job wait | Starved | Share spread | GPUs held | Useful | Split jobs | Preempted | GPU-hours lost |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `fifo` | 63 min | 35.2 h | 1096.0 h | 1,408 | 0.233 | 72.9% | 72.9% | 1 | 0 | 0 |
+| `drf` | 0 min | 42 min | 39 min | 0 | 0.223 | 74.6% | 74.6% | 657 | 0 | 0 |
+| `drf-topo` | 0 min | 42 min | 39 min | 0 | 0.223 | 74.6% | 74.6% | 705 | 0 | 0 |
+| `drf-topo-backfill` | 0 min | 41 min | 39 min | 0 | 0.229 | 74.6% | 74.6% | 738 | 0 | 0 |
+| `drf-topo-backfill-preempt` | 0 min | 37 min | 33 min | 0 | 0.188 | 74.7% | 74.6% | 910 | 1,247 | 1,870 |
+| `fair` | 0 min | 29 min | 6.0 h | 0 | 0.196 | 74.6% | 74.6% | 543 | 750 | 188 |
 
-### Philly, demand at 80% of capacity
+### Philly, demand at 95% of capacity (1,650 GPUs)
 
-`results/philly-load80.json`: 80,436 jobs, 13 teams, 1,962 GPUs.
+| Scheduler | Wait p50 | Wait p95 | Longest large-job wait | Starved | Share spread | GPUs held | Useful | Split jobs | Preempted | GPU-hours lost |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `fifo` | 10.2 h | 95.2 h | 1096.0 h | 2,681 | 0.206 | 81.2% | 81.2% | 78 | 0 | 0 |
+| `drf` | 3.2 h | 26.2 h | 33.7 h | 16,067 | 0.280 | 88.4% | 88.4% | 5,528 | 0 | 0 |
+| `drf-topo` | 3.2 h | 26.2 h | 33.7 h | 16,067 | 0.280 | 88.4% | 88.4% | 5,469 | 0 | 0 |
+| `drf-topo-backfill` | 95 min | 25.3 h | 26.5 h | 14,671 | 0.283 | 88.4% | 88.4% | 5,534 | 0 | 0 |
+| `drf-topo-backfill-preempt` | 26.6 h | 79.1 h | 97.3 h | 20,813 | 0.367 | 89.8% | 83.9% | 7,264 | 7,442 | 113,276 |
+| `fair` | 2.2 h | 25.7 h | 31.6 h | 13,714 | 0.274 | 88.4% | 88.2% | 5,644 | 7,206 | 3,707 |
+| `drf-topo-no-reservation` | 22 min | 6.0 h | 212.5 h | 1,628 | 0.382 | 88.4% | 88.4% | 5,130 | 0 | 0 |
 
-| Scheduler | Wait p50 | Wait p95 | Large-job wait max | Starved | Share spread | GPUs held | Useful | GPU-hours lost |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| `fifo` | 63 min | 35.2 h | 1096.0 h | 1408 | 0.233 | 72.9% | 72.9% | 0 |
-| `drf` | 0 min | 42 min | 39 min | 0 | 0.223 | 74.6% | 74.6% | 0 |
-| `drf-topo` | 0 min | 42 min | 39 min | 0 | 0.223 | 74.6% | 74.6% | 0 |
-| `drf-topo-backfill` | 0 min | 41 min | 39 min | 0 | 0.229 | 74.6% | 74.6% | 0 |
-| `drf-topo-backfill-preempt` | 0 min | 37 min | 33 min | 0 | 0.188 | 74.7% | 74.6% | 1870 |
+### Alibaba PAI (6,742 GPUs, 148,286 jobs)
 
-### Philly, demand at 95% of capacity
+| Scheduler | Wait p50 | Wait p95 | Longest large-job wait | Starved | Share spread | GPUs held | Useful | Split jobs | Preempted | GPU-hours lost |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `fifo` | 0 min | 91 min | 154.2 h | 730 | 0.163 | 56.0% | 56.0% | 5,684 | 0 | 0 |
+| `drf` | 0 min | 5.7 h | 15.6 h | 9,912 | 0.160 | 56.3% | 56.3% | 5,972 | 0 | 0 |
+| `drf-topo` | 0 min | 5.7 h | 15.6 h | 9,912 | 0.160 | 56.3% | 56.3% | 5,571 | 0 | 0 |
+| `drf-topo-backfill` | 0 min | 2.4 h | 14.7 h | 2,836 | 0.191 | 56.4% | 56.4% | 5,440 | 0 | 0 |
+| `drf-topo-backfill-preempt` | 0 min | 7.7 h | 16.9 h | 12,454 | 0.174 | 57.2% | 55.8% | 8,476 | 7,447 | 32,188 |
+| `fair` | 0 min | 55 min | 18.2 h | 452 | 0.239 | 56.5% | 56.4% | 4,121 | 8,216 | 4,135 |
+| `drf-topo-no-reservation` | 0 min | 12 min | 87.4 h | 170 | 0.249 | 56.4% | 56.4% | 5,252 | 0 | 0 |
 
-`results/philly-load95.json` and `philly-load95-no-reservation.json`: the same jobs
-on 1,650 GPUs. The last row lets any job that fits pass a blocked one.
+### Preemption (Philly, 95%)
 
-| Scheduler | Wait p50 | Wait p95 | Large-job wait max | Starved | Share spread | GPUs held | Useful | GPU-hours lost |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| `fifo` | 10.2 h | 95.2 h | 1096.0 h | 2681 | 0.206 | 81.2% | 81.2% | 0 |
-| `drf` | 3.2 h | 26.2 h | 33.7 h | 16067 | 0.280 | 88.4% | 88.4% | 0 |
-| `drf-topo` | 3.2 h | 26.2 h | 33.7 h | 16067 | 0.280 | 88.4% | 88.4% | 0 |
-| `drf-topo-backfill` | 95 min | 25.3 h | 26.5 h | 14671 | 0.283 | 88.4% | 88.4% | 0 |
-| `drf-topo-backfill-preempt` | 26.6 h | 79.1 h | 97.3 h | 20813 | 0.367 | 89.8% | 83.9% | 113276 |
-| `drf-topo-no-reservation` | 22 min | 6.0 h | 212.5 h | 1628 | 0.382 | 88.4% | 88.4% | 0 |
+Checkpoints are hourly and resuming takes five minutes, where they are used.
 
-### Alibaba PAI, on its recorded cluster
-
-`results/pai.json` and `pai-no-reservation.json`: 148,286 jobs, 13 teams, 6,742 GPUs of five types.
-
-| Scheduler | Wait p50 | Wait p95 | Large-job wait max | Starved | Share spread | GPUs held | Useful | GPU-hours lost |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| `fifo` | 0 min | 91 min | 154.2 h | 730 | 0.163 | 56.0% | 56.0% | 0 |
-| `drf` | 0 min | 5.7 h | 15.6 h | 9912 | 0.160 | 56.3% | 56.3% | 0 |
-| `drf-topo` | 0 min | 5.7 h | 15.6 h | 9912 | 0.160 | 56.3% | 56.3% | 0 |
-| `drf-topo-backfill` | 0 min | 2.4 h | 14.7 h | 2836 | 0.191 | 56.4% | 56.4% | 0 |
-| `drf-topo-backfill-preempt` | 0 min | 7.7 h | 16.9 h | 12454 | 0.174 | 57.2% | 55.8% | 32188 |
-| `drf-topo-no-reservation` | 0 min | 12 min | 87.4 h | 170 | 0.249 | 56.4% | 56.4% | 0 |
-
-### Taking back idle GPUs
-
-`results/philly-load95-idle-*.json`: Philly at 95%, `drf-topo-backfill`. Idle
-stretches are the ones recorded in the trace, where the utilisation of every GPU
-was logged each minute.
-
-| Policy | Wait p50 | Wait p95 | Large-job wait max | Idle GPU-hours | Recovered | Reclaims (false) |
+| Rule | Wait p50 | Wait p95 | Starved | Share spread | Preempted | GPU-hours lost |
 |---|--:|--:|--:|--:|--:|--:|
-| Detect only | 95 min | 25.3 h | 26.5 h | 226725 | 0 | 0 (0) |
-| Reclaim from teams over quota | 0 min | 10.6 h | 14.7 h | 144565 | 82102 | 12123 (3781) |
-| Reclaim from anyone | 0 min | 9.9 h | 13.2 h | 122342 | 104312 | 13821 (4067) |
+| No preemption | 95 min | 25.3 h | 14,671 | 0.283 | 0 | 0 |
+| Youngest first, start again | 26.6 h | 79.1 h | 20,813 | 0.367 | 7,442 | 113,276 |
+| Youngest first, checkpoints | 105 min | 27.3 h | 13,684 | 0.229 | 13,141 | 8,906 |
+| Cheapest first, checkpoints | 80 min | 25.8 h | 11,617 | 0.230 | 10,560 | 3,952 |
+| Cheapest first, lose at most 1 hour, start again | 2.0 h | 26.8 h | 13,842 | 0.247 | 10,256 | 4,947 |
 
-### What the numbers say
+### Waiting for a better placement
 
-- **Hard quotas cause most of the waiting on Philly.** Letting teams borrow idle
-  GPUs cuts p95 wait from 35 hours to 42 minutes at 80% demand, and more of the
-  cluster is in use.
-- **A reservation protects large jobs, and everyone else pays for it.** At 95% on
-  Philly it cuts the longest large-job wait from 213 hours to 27, but raises p95 wait
-  from 6 hours to 25. On PAI the longest wait falls from 87 hours to 15, and p95
-  rises from 12 minutes to 2.4 hours. That is longer than the baseline's 91 minutes.
-- **Taking back idle GPUs is worth more than any other addition.** It more than halves
-  p95 wait at 95% demand. About three reclaims in ten hit a job that was within
-  ten minutes of resuming.
-- **Preemption without checkpoints does harm.** At 95% it throws away 113,276
-  GPU-hours, and both p50 and p95 waits go up.
-- **Fair ordering does not keep every quota.** At 95% on Philly, 14,671 jobs starve below
-  their team's quota with a reservation, against 2,681 under hard quotas. Borrowed GPUs
-  come back only when jobs end.
-- **Topology-aware placement does not shorten waits, but it places better.** On PAI, jobs
-  spanning racks fall from 19,426 to 8,541, and jobs straddling two NVLink domains from
-  3,216 to 314.
+A job that fits on one node but is split runs 20% longer. Reservation after 12 hours.
 
-`results/` also has runs without aging, with a slowdown for split jobs, with
-wrong duration estimates, and with a shorter look-ahead.
+| Philly load and limit | Wait p50 | Wait p95 | Split jobs | GPUs held |
+|---|--:|--:|--:|--:|
+| 80%, wait up to 0 | 0 min | 58 min | 940 | 76.2% |
+| 80%, wait up to 10 min | 0 min | 57 min | 841 | 76.1% |
+| 80%, wait up to 1 hour | 0 min | 48 min | 536 | 75.3% |
+| 80%, wait up to 4 hours | 0 min | 36 min | 470 | 75.0% |
+| 95%, wait up to 0 | 14.2 h | 86.9 h | 5,780 | 89.8% |
+| 95%, wait up to 10 min | 13.3 h | 84.5 h | 5,558 | 89.8% |
+| 95%, wait up to 1 hour | 11.3 h | 79.7 h | 5,378 | 89.7% |
+| 95%, wait up to 4 hours | 8.0 h | 62.9 h | 4,933 | 89.5% |
+
+### Idle GPUs (Philly, 95%)
+
+Idle stretches are the ones recorded in the trace, where the utilisation of every GPU
+was logged each minute. A reclaim is false if the job was within ten minutes of resuming.
+
+| Policy | Wait p50 | Wait p95 | Starved | Idle GPU-hours | Recovered | Reclaims (false) |
+|---|--:|--:|--:|--:|--:|--:|
+| Detect only | 95 min | 25.3 h | 14,671 | 226,725 | 0 | 0 (0) |
+| Reclaim from teams over quota | 0 min | 10.6 h | 3,626 | 144,565 | 82,102 | 12,123 (3,781) |
+| Reclaim from anyone | 0 min | 9.9 h | 2,389 | 122,342 | 104,312 | 13,821 (4,067) |
+| `fair`, reclaim from anyone | 0 min | 9.3 h | 2,435 | 87,794 | 138,836 | 19,412 (5,192) |
+
+### Node failures (Philly, 80%)
+
+Every node fails at random with the given mean time between failures and is back after
+four hours. All policies meet the same failures.
+
+| Between failures, checkpoints, policy | Wait p50 | Wait p95 | Node failures | Runs hit | Useful | GPU-hours lost |
+|---|--:|--:|--:|--:|--:|--:|
+| 1,000 h, no checkpoints, `fifo` | 115 min | 80.4 h | 493 | 673 | 67.6% | 219,204 |
+| 1,000 h, no checkpoints, `fair` | 0 min | 4.1 h | 493 | 679 | 70.5% | 260,695 |
+| 1,000 h, hourly, `fifo` | 63 min | 35.6 h | 493 | 636 | 73.0% | 2,030 |
+| 1,000 h, hourly, `fair` | 0 min | 36 min | 493 | 517 | 74.6% | 1,421 |
+| 200 h, no checkpoints, `fifo` | 9.2 h | 100.6 h | 2,502 | 3,732 | 49.7% | 757,789 |
+| 200 h, no checkpoints, `fair` | 45.1 h | 295.9 h | 2,502 | 4,255 | 47.9% | 889,721 |
+| 200 h, hourly, `fifo` | 64 min | 36.5 h | 2,502 | 3,134 | 72.9% | 11,066 |
+| 200 h, hourly, `fair` | 0 min | 55 min | 2,502 | 2,806 | 74.6% | 6,252 |
+
+## What the numbers say
+
+- **Hard quotas cause most of the waiting on Philly.** Borrowing alone takes p95 from
+  35.2 h to 42 min at 80% demand.
+- **A reservation is a trade.** At 95% on Philly it cuts the longest large-job wait from
+  213 hours to 27 and raises p95 from 6 hours to 25. On PAI the longest wait falls from 87
+  hours to 15, and p95 rises from 12 min to 2.4 h.
+- **Reserving late keeps most of that at a lower price, where queues are short.** On PAI a
+  12-hour delay brings p95 to 32 min with a longest large-job wait of 19 hours. On Philly at 95%
+  most jobs have waited past any such limit, so it changes little.
+- **Preemption needs a limit on waste.** Restarting the youngest jobs loses 113,276
+  GPU-hours at 95% and makes every wait longer. A one-hour cap loses 4,947. What it
+  returns is fairness, not speed: the share spread falls from 0.283 to 0.247, and p95
+  stays about the same.
+- **Waiting for a node pays when split jobs run slower.** Up to 4 hours of patience cuts
+  p95 from 58 min to 36 min at 80%, and from 87 hours to 63 at 95%.
+- **Reclaiming idle GPUs is the largest gain after borrowing.** About three reclaims in
+  ten come just before the job resumes.
+- **Checkpoints decide whether failures matter.** With one failure per node every 200
+  hours and no checkpoints, jobs restart so often that the queue never clears. With
+  hourly checkpoints the same failures leave p95 at 55 min.
+- **More jobs starve below quota with borrowing than with hard quotas at 95%**: 13,714 under
+  `fair` against 2,681. Borrowed GPUs come back only when jobs end or are preempted.
+  At 80% none do, against 1,408 with quotas.
 
 ## Limits
 
-- These are replays, not runs on a cluster. Start-up time, failures and users
-  reacting to the queue are not modelled.
-- Quotas are not in the traces. They are set from each team's demand over the
-  period, which favours the baseline.
-- The Philly cluster is reduced to reach 80% and 95% demand. On all 2,490 GPUs only
-  the baseline makes jobs wait.
+- Replays do not model start-up time or users reacting to the queue.
+- Quotas are not in the traces. They follow each team's demand over the period replayed,
+  which a real operator would not know, and which favours the baseline.
+- The Philly cluster is reduced to reach 80% and 95% demand. On all 2,490 GPUs only the
+  baseline makes jobs wait.
 - Durations are known exactly unless `--estimate-sigma` adds an error.
-- NVLink domains and racks are assumed, because the traces do not record them.
-- PAI's fractional GPU requests are rounded up to whole GPUs, which overstates demand.
-- A reclaimed job is assumed to pause and resume at no cost. A preempted job
-  starts that run again.
-- Placement checks GPUs only. CPU and memory count towards a team's share but do
-  not stop a job from fitting.
-- `idle` reports GPUs and does not take them back. It reads whole-GPU utilisation,
-  so it does not see MIG slices.
+- NVLink domains, racks, checkpoint intervals, restart times and failure rates are
+  assumptions; the traces record none of them. Writing a checkpoint is free here.
+- The 20% cost of a split job is an assumption too. With no such cost, waiting for a
+  better placement gains nothing.
+- PAI's fractional GPU requests are rounded up to whole GPUs.
+- A reclaimed job is assumed to be able to pause and resume.
+- Placement checks GPUs only. CPU and memory count towards a team's share but do not
+  stop a job from fitting.
+- `gpusched idle` reports GPUs and does not take them back. It reads whole-GPU
+  utilisation, so it does not see MIG slices.
