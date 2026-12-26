@@ -51,135 +51,163 @@ about to resume, is the second half of the problem.
 
 ## How this differs from Kueue and Volcano
 
-Both are real Kubernetes schedulers; this project is, at levels 1 and 2, a
-discrete-event simulator that replays public traces against several policies.
-A Kubernetes scheduler plugin tested on `kind` is level 3. The comparison
-below is about the policies, not the deployment.
+Both are production Kubernetes schedulers. This project is, up to level 2, a
+discrete-event simulator that replays public traces through several policies; a
+Kubernetes scheduler plugin tested on `kind` is level 3. The table compares
+policies. Kueue and Volcano entries were checked against their documentation on
+2026-12-25; "not described" means those pages do not mention it.
 
 | Piece | Kueue | Volcano | Here |
 |---|---|---|---|
-| Queue order | StrictFIFO or BestEffortFIFO per ClusterQueue; weighted fair sharing across cohorts (DRF on usage above nominal quota) | Queue `weight` and `proportion` plugin; `priority` and `drf` plugins inside a queue | Weighted DRF across teams plus priority aging so a long wait raises a job's rank |
-| Quotas | `nominalQuota`, borrowing and lending limits in a cohort | Queue `guarantee` and `capability` | Guaranteed quota per team, borrowing of idle capacity up to a cap |
-| Gang | Yes (all pods of a Workload admitted together) | Yes (`minAvailable`) | Yes, all GPUs at once |
-| Backfill | None beyond BestEffortFIFO skipping a blocked head | `backfill` action, only for BestEffort jobs that request no resources | EASY backfill: a small job runs ahead of the blocked head only if its estimated duration fits before the head's reservation |
-| Preemption | By priority inside a ClusterQueue, reclaim within cohort | `preempt` and `reclaim` actions | By share deficit, with limits: a job is not preempted in its first N minutes and at most K times |
-| Topology | Topology-aware scheduling (alpha) via `podset-required-topology` levels | HyperNode network topology (v1.11+); `binpack` and `numa` plugins | Node, then NVLink domain, then rack, scored at placement time with the queue order |
-| Durations | Not used | Not used | Estimated durations drive backfill reservations and starvation thresholds |
-| Idle GPUs | None | None (device sharing is a separate feature) | Allocated-but-idle detection from utilisation samples with a reclaim policy, and its effect measured |
-| Evaluation | None shipped | None shipped | Simulator over the Philly and Alibaba PAI traces with per-team wait, fairness, starvation, utilisation and fragmentation |
+| Queue order | `StrictFIFO` or `BestEffortFIFO` per ClusterQueue; fair sharing by weighted use of borrowed quota | Queue weights (`proportion` or `capacity` plugin); `drf` plugin favours jobs holding less | Weighted dominant share across teams, plus aging so a long wait raises a job's rank |
+| Quotas | `nominalQuota`, `borrowingLimit`, `lendingLimit` in a cohort | `guarantee`, `deserved`, `capability` | Guaranteed quota per team, borrowing up to an optional cap |
+| Blocked job at the head | `BestEffortFIFO` lets newer workloads that fit go first | `backfill` action, for pods that state no resource requests | A later job may pass only if it should finish before the head's reservation, or leaves the head enough GPUs |
+| Preemption | Within a ClusterQueue by priority, and to reclaim quota in a cohort | `preempt` and `reclaim` actions | A team below quota may take GPUs from teams above theirs, with a protected first ten minutes and a cap per job |
+| Topology | Topology-aware scheduling (beta since v0.14), required or preferred level | `HyperNode` resource with hard and soft modes; `binpack` plugin | One node, then one NVLink domain on it, tightest fit; larger jobs in the rack that needs fewest nodes |
+| Durations | `maximumExecutionTimeSeconds` stops a job that overruns; not described as an input to scheduling | Not described | Estimates drive the reservation |
+| Allocated but idle GPUs | Not described | Not described | Detected from DCGM exporter metrics, with a reclaim policy whose effect is measured |
+| Trying a policy on a trace | Not described | Not described | The simulator |
 
-The gaps this project aims at: neither scheduler uses estimated durations, so
-neither can backfill a real job safely; neither looks at whether an allocated
-GPU is doing anything; and neither ships a way to replay a trace and see what a
-policy change would have cost.
+So the gap this project aims at is: reservations from estimated durations, a
+check on whether an allocated GPU is doing anything, and a way to see what a
+policy change would have cost before making it.
 
 ## Cluster model
 
 - **Node**: id, GPU count, GPU type, NVLink domains (sets of GPU indices that
-  share a fast link), rack, and switch. Capacity also has CPU cores and memory
-  so dominant resource fairness has more than one dimension.
+  share a fast link), rack. Capacity also has CPU cores and memory, so dominant
+  resource fairness has more than one dimension.
 - **Team**: name, guaranteed GPU quota, weight for fair share, borrow cap.
-- **Job**: id, team, GPUs requested, gang (all-or-nothing, the default), GPU
-  type constraint, priority, estimated duration, actual duration, submit time.
-  CPU and memory requests per GPU default to a per-cluster ratio when the trace
-  has none.
+- **Job**: id, team, GPUs requested (all at once), GPU type, priority, estimated
+  and actual duration, submit time, recorded idle stretches. CPU and memory
+  default to a per-GPU ratio when the trace has none.
 
 ## Trace inputs
 
 - **Microsoft Philly** (`msr-fiddle/philly-traces`, CC BY 4.0, ATC'19). 117,325
-  jobs, 14 virtual clusters, August to December 2017, with the actual placement
-  of every attempt (server and GPU ids). Virtual clusters become teams. Shipped
-  in `traces/` as a derived compact CSV so the quickstart runs offline; the
-  script that derives it from the raw 1 GB tarball is in `cmd/`.
+  jobs, August to December 2017, with the servers and GPU ids of every attempt
+  and the utilisation of every GPU each minute. 109,891 jobs have usable times;
+  they come from 15 virtual clusters, which become teams.
 - **Alibaba PAI 2020** (`alibaba/clusterdata`, `cluster-trace-gpu-v2020`,
-  CC BY 4.0, NSDI'22). Over 6,500 GPUs on about 1,800 machines, July to August
-  2020, with per-task CPU, memory and fractional GPU requests and GPU types.
-  Users are grouped into teams by the `group` tag.
-- **Synthetic generator**: Poisson arrivals per team with configurable bursts,
-  log-normal durations, GPU counts drawn from {1, 2, 4, 8, 16, 32}. Used for
-  hand-checked tests and for scenarios the traces do not contain.
+  CC BY 4.0, NSDI'22). 6,742 GPUs of five types. Two weeks are shipped (days 14
+  to 28, 148,286 jobs). The twelve users with the most GPU demand are teams and
+  the rest are folded into one, `other`.
+- **Generator**: Poisson arrivals per team with bursts, log-normal durations, 1
+  to 32 GPUs. Used by the tests to cover busy mixes the toy traces do not.
 
-Estimated durations: the traces record actual durations only. The simulator
-gives each job an estimate equal to the actual duration times a log-normal
-error with configurable spread, and the error is reported with every result.
-Level 1 uses exact estimates (spread 0) unless told otherwise.
+`gpusched convert` derives the shipped files in `traces/` from the published
+ones; `traces/README.md` has the commands and the changes made.
 
 ## Simulator
 
-Discrete events: job arrival, job completion, utilisation sample, scheduler
-tick. State: free GPUs per node, running jobs with their placement, queue per
-team. Metrics:
+Events: arrival, completion, and a one-minute tick. A scheduling round follows
+every change, and every tick while jobs wait. Metrics:
 
-- Queue wait p50 and p95 per team and overall.
-- Fairness: time-averaged deviation of weighted dominant shares across teams
-  that have a backlog (standard deviation and Jain's index). Zero means every
-  backlogged team holds the same weighted share.
-- Starvation events: a job that waited longer than both a floor (default 4 h)
-  and a multiple of its estimated duration (default 2x) while its team was below
-  quota.
-- GPU utilisation: allocated GPU-hours over capacity GPU-hours, and separately
-  busy GPU-hours (allocated and not idle) when the idle model is on.
-- Fragmentation: time-averaged fraction of free GPUs that sit on partly
-  occupied nodes, and the count of scheduling rounds where the cluster had
-  enough free GPUs for the head job but no node set could hold it.
+- Queue wait (submit to first start), p50 and p95, per team, overall, and for
+  jobs larger than one node.
+- Delay: all time lost against running at once, including reruns after
+  preemption. Wait alone would hide those.
+- Share spread: time-averaged standard deviation of weighted dominant shares
+  among teams with a backlog.
+- Starvation events: a job waiting over 4 hours and over twice its estimate
+  while its team is below quota.
+- GPUs held, and useful GPUs, which leaves out runs that preemption threw away.
+- Fragmentation: free GPUs on partly used nodes. Split jobs: jobs that fit on
+  one node but were placed on several.
 
 ## Schedulers
 
-1. `fifo`: submission order, hard quota per team, first-fit placement. The baseline.
-2. `drf`: weighted DRF ordering with priority aging, first-fit placement.
-3. `drf-topo`: as `drf` with topology scoring (same node, then same NVLink domain, then same rack).
-4. `drf-topo-backfill`: adds EASY backfill behind a reservation for the blocked head job.
-5. `drf-topo-backfill-preempt`: adds limited preemption when a team sits below its guaranteed quota while another team is over its share.
+1. `fifo`: the baseline. Submission order, hard quota per team, first node that
+   fits. A job that cannot start is passed over, as Kubernetes would.
+2. `drf`: weighted dominant share with aging, borrowing allowed, first node that
+   fits.
+3. `drf-topo`: adds topology-aware placement.
+4. `drf-topo-backfill`: adds backfill behind a reservation.
+5. `drf-topo-backfill-preempt`: adds limited preemption.
 
 ## Idle detection and reclaim
 
-Each running job carries a utilisation profile. At level 1 the profile is
-synthetic: a per-job active fraction plus idle stretches drawn from a
-configurable distribution, which stands in for the DCGM samples a real cluster
-would have. The detector flags a GPU idle when its trailing-window mean
-utilisation is below a threshold for at least W minutes. The reclaim policy
-takes idle GPUs back from jobs whose team is over its share and gives them to
-the queue; the job is preempted with the usual limits. Measured: GPU-hours
-recovered, queue wait change, and false reclaims (job resumed within the
-window after reclaim).
+`internal/dcgm` parses the DCGM exporter's text format
+(`DCGM_FI_DEV_GPU_UTIL` with its `Hostname`, `gpu`, `namespace` and `pod`
+labels) and flags a GPU whose mean utilisation over a trailing window is below a
+threshold. `gpusched idle` runs it against live exporters. The simulator feeds
+the same detector from the idle stretches recorded in the Philly trace. A
+reclaimed job keeps its progress and queues again when its idle stretch would
+have ended. Measured: idle GPU-hours, GPU-hours recovered, change in wait, and
+false reclaims (the job was within ten minutes of resuming).
 
 ## Levels
 
 Levels follow `STANDARDS.md`:
 
-1. **Works**: `go run ./cmd/gpusched simulate --trace traces/philly-jobs.csv.gz`
-   runs every scheduler on the Philly trace and prints the metrics above.
-   Tests on hand-checked toy traces pass in CI.
-2. **Measured**: per-scheduler metrics on both public traces against `fifo`,
-   written to `results/` by a script, in the README, including where fair share
-   loses on utilisation.
-3. **Hard part**: a Kubernetes scheduler plugin running the same policies on
-   `kind`, with tests showing each piece (aging, backfill reservation,
-   preemption limits, idle reclaim) helps.
+1. **Works**: one command replays the Philly trace through every scheduler
+   offline and prints the metrics. Hand-checked tests pass in CI.
+2. **Measured**: every scheduler against `fifo` on both public traces, from a
+   script into `results/` and the README, including where fair share loses.
+3. **Hard part**: preemption that costs less than it returns (checkpoint-aware
+   victim choice), waiting a bounded time for a better placement, and the same
+   policies as a scheduler plugin on `kind`, with tests showing each helps.
 4. **Proven**: failure and load tests, limits stated, write-up.
 
-## Done means (level 1)
+## Status
 
-- One command, no network, prints per-team wait p50/p95, fairness, starvation,
-  utilisation and fragmentation for all five schedulers on the Philly trace.
-- `go vet ./...` and `go test ./...` pass; CI runs them on every push.
-- README in the standards layout with real output and the trace licences.
+Level 2 of 4, 2026-12-26.
+
+- [x] Level 1: simulator, five schedulers, two public traces, idle detection, CI
+- [x] Level 2: `scripts/results.sh` regenerates every number in the README
+- [ ] Level 3
+- [ ] Level 4
+
+What level 2 showed, and what it means for level 3:
+
+- Borrowing is worth more than any other piece on Philly. The policies that add to
+  it barely differ until demand nears capacity.
+- Preemption that restarts jobs loses more than it returns at 95% demand. Level 3
+  should choose victims by work lost since their last checkpoint.
+- Under pressure, more jobs starve below quota with borrowing than with hard quotas.
+  Level 3 needs a way to hold some borrowed GPUs back for their owner.
+- The reservation is a trade. It caps the longest large-job wait (27 hours against 213
+  on Philly at 95%) and raises everyone's p95 (25 hours against 6). Level 3 should
+  try reserving only for jobs that have already waited some minimum time.
+- Topology-aware placement still splits thousands of jobs that fit on one node,
+  because it never waits. A bounded wait for a better placement is the next step.
+- Reclaiming idle GPUs helps most, and three in ten reclaims come just before the
+  job resumes. A longer window should lower that; the trade is not measured yet.
 
 ## Decisions
 
-- **2026-12-25** Go with no third-party dependencies at level 1: `flag` for the
-  CLI, `encoding/csv` and `encoding/json` for traces, `container/heap` for the
-  event queue. Nothing to pin, nothing to audit.
-- **2026-12-25** Ship a derived compact CSV of the Philly job log in `traces/`
-  rather than ask a stranger to download a 1 GB tarball. CC BY 4.0 permits
-  this with attribution. The raw files stay out of git (`data/` is ignored).
-- **2026-12-25** Team quotas for Philly are not in the trace. Quota per
-  virtual cluster is set proportional to its share of total GPU-hours demanded,
-  rounded to whole GPUs, and weights equal quota shares. This is recorded in the
-  cluster file so another choice is one edit away.
-- **2026-12-25** Philly's trace gives no NVLink or rack data. The cluster file
-  assigns 8-GPU nodes to two 4-GPU NVLink domains each (the DGX-1 layout of
-  that era) and groups nodes into racks of 16 in machine-id order. This is a
-  stated assumption, not data.
-- **2026-12-25** Preempted jobs restart from scratch at level 1 (no checkpoint
-  model). This makes preemption cost visible in the numbers rather than hidden.
+- **2026-12-25** Go with no third-party dependencies: the standard library
+  covers flags, CSV, JSON, heaps and HTTP.
+- **2026-12-25** Ship compact derived traces in `traces/` rather than ask for a
+  1 GB download. CC BY 4.0 permits it with attribution.
+- **2026-12-25** Neither trace records quotas. Each team's quota is its share of
+  the GPU-hours demanded in the period replayed, and never less than its largest
+  job. That is knowledge a real operator would not have, and it favours `fifo`.
+- **2026-12-25** Neither trace has NVLink or rack data. Nodes with 8 GPUs get two
+  4-GPU domains and racks hold 16 nodes. This is an assumption.
+- **2026-12-25** Replay Philly over days 42 to 91. Jobs ramp up before that and
+  tail off after, and over the whole trace mean demand is a third of capacity.
+  In those weeks the original cluster ran up to 2,418 of its 2,490 GPUs.
+- **2026-12-25** `--load` removes nodes until mean demand is a set share of
+  capacity. On all 2,490 GPUs only the quotas in `fifo` ever make a job wait, so
+  the other policies cannot be told apart.
+- **2026-12-25** Preempted jobs start again from where that run began: no
+  checkpoints. Their lost work is reported, not hidden.
+- **2026-12-25** PAI teams are users. The trace's `group` tag marks repeats of the
+  same job (317,000 groups), not organisations.
+- **2026-12-25** Idle stretches are recorded data, not a random model. Philly
+  gives the utilisation of every GPU each minute; a stretch counts when all of a
+  job's GPUs stay below 5% for 15 minutes. A minute without a sample ends it.
+- **2026-12-25** A job past its estimate is expected to run as long again.
+  Treating it as about to finish showed GPUs that were not free and let backfill
+  pass the reserved job.
+- **2026-12-25** Look 1,024 jobs past a blocked one. At 64, p95 wait on PAI was 5.1
+  hours instead of 2.4, because jobs waiting for one full GPU type hid the rest.
+- **2026-12-25** `fifo` passes over jobs that cannot start. Stopping at the first one
+  made the baseline weaker than what Kubernetes does.
+- **2026-12-25** A reclaimed job returns when its idle stretch would have ended. The
+  first version queued it at once, so it took its own GPUs back and the hours
+  "recovered" were not real.
+- **2026-12-26** Keep the reservation on by default and offer `--no-reservation`. Fair
+  share looked worse than `fifo` on PAI until a run without the reservation showed
+  that the reservation, not the ordering, was the cause.
