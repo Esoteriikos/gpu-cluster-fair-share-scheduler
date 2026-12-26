@@ -344,22 +344,29 @@ func (p *Policy) reservation(st *sim.State, head *model.Job) reservation {
 // reserveNodes finds the first moment at which the job's pods fit, by letting
 // the running jobs end in order.
 func (p *Policy) reserveNodes(st *sim.State, head *model.Job, rels releases) reservation {
+	room := newRoom(st, head)
 	var gone []*sim.Running
-	defer func() {
-		for _, r := range gone {
-			st.Return(r)
-		}
-	}()
 	for len(rels) > 0 {
 		t := rels[0].t
 		for len(rels) > 0 && rels[0].t == t {
 			r := heap.Pop(&rels).(release).r
-			st.Lend(r)
+			room.move(r, 1)
 			gone = append(gone, r)
 		}
+		if !room.fits() {
+			continue
+		}
+		for _, r := range gone {
+			st.Lend(r)
+		}
+		defer func() {
+			for _, r := range gone {
+				st.Return(r)
+			}
+		}()
 		slots, ok := p.place(st, head)
 		if !ok {
-			continue
+			break
 		}
 		res := reservation{at: t, ok: true, nodes: map[int]int{}}
 		for _, s := range slots {
@@ -579,31 +586,69 @@ func (p *Policy) onOneNode(st *sim.State, j *model.Job, victims []victim) []vict
 }
 
 // untilItFits takes victims in order until the job's pods have room, then
-// spares those it could do without.
+// spares those it could do without. The pods fit when the nodes together have
+// that many pod-sized pieces free.
 func (p *Policy) untilItFits(st *sim.State, j *model.Job, victims []victim) []victim {
+	r := newRoom(st, j)
 	over := spare{}
 	var chosen []victim
-	fits := func() bool { _, ok := p.place(st, j); return ok }
-	ok := false
 	for _, v := range victims {
+		if r.fits() {
+			break
+		}
 		if over.take(v) {
-			st.Lend(v.Running)
+			r.move(v.Running, 1)
 			chosen = append(chosen, v)
-			if ok = fits(); ok {
-				break
-			}
 		}
 	}
-	var kept []victim
+	if !r.fits() {
+		return nil
+	}
+	kept := chosen[:0]
 	for _, v := range chosen {
-		st.Return(v.Running)
-		if ok && !fits() {
-			st.Lend(v.Running)
+		if r.move(v.Running, -1); !r.fits() {
+			r.move(v.Running, 1)
 			kept = append(kept, v)
 		}
 	}
-	for _, v := range kept {
-		st.Return(v.Running)
-	}
 	return kept
+}
+
+// room counts the GPUs a job could use, in pieces of the size of its pods,
+// while running jobs are thought away. The job fits when they are enough,
+// which is far cheaper to keep track of than to look for a placement.
+type room struct {
+	st   *sim.State
+	j    *model.Job
+	free map[int]int // of the nodes touched so far
+	gpus int
+}
+
+func newRoom(st *sim.State, j *model.Job) *room {
+	r := &room{st: st, j: j, free: map[int]int{}}
+	for i := range st.Nodes {
+		if st.NodeMatches(st.Nodes[i].Node, j) {
+			r.gpus += whole(&st.Nodes[i], j)
+		}
+	}
+	return r
+}
+
+func (r *room) fits() bool { return r.gpus >= r.j.GPUs }
+
+// move adds a running job's GPUs to the free ones (by 1) or takes them back
+// (by -1).
+func (r *room) move(v *sim.Running, by int) {
+	per := max(1, r.j.PodGPUs)
+	for _, s := range v.Slots {
+		if !r.st.NodeMatches(r.st.Nodes[s.Node].Node, r.j) {
+			continue
+		}
+		f, ok := r.free[s.Node]
+		if !ok {
+			f = r.st.Nodes[s.Node].FreeCount
+		}
+		r.gpus += (f+by)/per*per - f/per*per
+		r.free[s.Node] = f + by
+	}
 }

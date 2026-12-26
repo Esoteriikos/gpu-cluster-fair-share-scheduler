@@ -1,6 +1,7 @@
 package sched_test
 
 import (
+	"fmt"
 	"math"
 	"reflect"
 	"strings"
@@ -694,4 +695,81 @@ func TestReservationKeepsANodeForAPod(t *testing.T) {
 		job("a", "t", 0, 2, 10), job("a-fill", "t", 0, 2, 0.5), job("b", "t", 0, 2, 60),
 		pod, job("long", "t", 2, 2, 60), job("twin", "t", 2, 2, 60), job("short", "t", 3, 2, 5))
 	r.want(t, map[string]float64{"pod": 10, "long": 2, "short": 3, "twin": 20})
+}
+
+// The dearest decision: 5,000 full nodes of 8 GPUs, and a job that has to stop
+// others before it can start. Team a holds 20,000 jobs of 2 GPUs, far over its
+// quota. In vain: every node also has a job that would lose too much work, so
+// after looking at all the others nothing may stop.
+func BenchmarkPreemption(b *testing.B) {
+	for name, want := range map[string]struct{ gpus, perPod, started int }{
+		"one pod": {8, 8, 1}, "four pods": {32, 8, 1}, "four pods in vain": {32, 8, 0},
+	} {
+		b.Run(name, func(b *testing.B) {
+			po, err := sched.Preset("fair")
+			if err != nil {
+				b.Fatal(err)
+			}
+			for range b.N {
+				b.StopTimer()
+				c := model.UniformCluster("big", 5000, 8, "", 16, model.Defaults{})
+				c.Teams = []model.Team{{Name: "a", Quota: 20000, Weight: .5}, {Name: "b", Quota: 20000, Weight: .5}}
+				started := 0
+				st := sim.NewLive(c, sim.DefaultOptions(), 60*minute, func(*sim.Running) { started++ }, func(*sim.Running) {})
+				for n := range 5000 {
+					for k := range 4 {
+						j := job(fmt.Sprintf("a%d-%d", n, k), "a", 0, 2, 900)
+						j.Estimate = j.Duration
+						start := float64((n*7+k*3)%50) * minute
+						if want.started == 0 && k == 0 {
+							start = -600 * minute
+						}
+						st.Hold(j, map[int]int{n: 2}, start, 0)
+					}
+				}
+				j := job("b", "b", 0, want.gpus, 60)
+				j.PodGPUs, j.Estimate = want.perPod, j.Duration
+				st.Enqueue(j)
+				p := sched.New(po)
+				b.StartTimer()
+				p.Round(st)
+				if started != want.started {
+					b.Fatalf("%d jobs started, want %d", started, want.started)
+				}
+			}
+		})
+	}
+}
+
+// Keeping a place on the same full cluster for a job of four 8-GPU pods that
+// has waited 13 hours, while another waits behind it. Every job ends at its
+// own time, and a node is only free when all four of its jobs have ended.
+func BenchmarkReservation(b *testing.B) {
+	po, err := sched.Preset("fair")
+	if err != nil {
+		b.Fatal(err)
+	}
+	c := model.UniformCluster("big", 5000, 8, "", 16, model.Defaults{})
+	c.Teams = []model.Team{{Name: "a", Quota: 40000, Weight: 1}}
+	st := sim.NewLive(c, sim.DefaultOptions(), 0, func(*sim.Running) { b.Fatal("a job started") }, func(*sim.Running) { b.Fatal("a job stopped") })
+	for n := range 5000 {
+		for k := range 4 {
+			if n < 2 && k == 0 {
+				continue // two GPUs free on each of two nodes, too few for a 4-GPU pod
+			}
+			j := job(fmt.Sprintf("a%d-%d", n, k), "a", 0, 2, 900)
+			j.Estimate = 3600 + float64((n*4+k)*7919%20000)
+			st.Hold(j, map[int]int{n: 2}, 0, 0)
+		}
+	}
+	first, second := job("first", "a", -13*60, 32, 60), job("second", "a", -60, 4, 6000)
+	first.PodGPUs, second.PodGPUs = 8, 4
+	first.Estimate, second.Estimate = first.Duration, second.Duration
+	st.Enqueue(first)
+	st.Enqueue(second)
+	p := sched.New(po)
+	b.ResetTimer()
+	for range b.N {
+		p.Round(st)
+	}
 }
