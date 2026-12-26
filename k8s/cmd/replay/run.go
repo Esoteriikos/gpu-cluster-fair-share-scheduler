@@ -488,7 +488,7 @@ func (d *driver) finish(j *job) {
 // burst submits many one-GPU pods at once and measures how fast they are bound.
 func burst(args []string) error {
 	fs := flag.NewFlagSet("burst", flag.ContinueOnError)
-	mode := fs.String("mode", "plugin", "scheduler to use: default, plugin")
+	mode := fs.String("mode", "plugin", "name for the record: plugin, or upstream for the same scheduler without it")
 	pods := fs.Int("pods", 5000, "pods to submit")
 	teams := fs.Int("teams", 4, "namespaces team-0, team-1, ... to spread them over")
 	gang := fs.Int("gang", 1, "pods per job")
@@ -509,7 +509,7 @@ func burst(args []string) error {
 	if err != nil {
 		return err
 	}
-	d := &driver{ctx: ctx, client: client, mode: *mode, scale: 1, slots: make(chan struct{}, 64), start: time.Now()}
+	d := &driver{ctx: ctx, client: client, mode: "plugin", scale: 1, slots: make(chan struct{}, 64), start: time.Now()}
 	for i := range *pods / *gang {
 		m := &model.Job{Team: fmt.Sprintf("team-%d", i%*teams), GPUs: *gpus * *gang, PodGPUs: *gpus, Duration: 3600}
 		j := &job{Job: m, idx: i, n: *gang, name: fmt.Sprintf("job-%05d", i), left: 3600}

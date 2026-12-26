@@ -17,7 +17,7 @@ func setup(args []string) error {
 	sf := addSliceFlags(fs)
 	out := fs.String("out", "gen", "directory for the manifests")
 	scale := fs.Float64("time-scale", 120, "trace seconds per second")
-	policy := fs.String("policy", "fair", "policy of the plugin")
+	policy := fs.String("policy", "fair", "policy of the plugin, or none for the same scheduler without the plugin")
 	nodes := fs.Int("nodes", 0, "write this many 8-GPU nodes and four equal teams instead of the trace's cluster, for burst")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -141,6 +141,18 @@ func schedulerConfig(a plugin.Args) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	plugins := fmt.Sprintf(`
+      plugins:
+        multiPoint:
+          enabled: [{name: %[1]s}]
+        postFilter:
+          disabled: [{name: DefaultPreemption}]
+      pluginConfig:
+      - name: %[1]s
+        args: %[2]s`, plugin.Name, b)
+	if a.Policy == "none" {
+		plugins = ""
+	}
 	return fmt.Sprintf(`apiVersion: v1
 kind: ConfigMap
 metadata: {name: gpusched-config, namespace: kube-system}
@@ -151,14 +163,6 @@ data:
     leaderElection: {leaderElect: false}
     clientConnection: {qps: 500, burst: 1000}
     profiles:
-    - schedulerName: gpusched
-      plugins:
-        multiPoint:
-          enabled: [{name: %[1]s}]
-        postFilter:
-          disabled: [{name: DefaultPreemption}]
-      pluginConfig:
-      - name: %[1]s
-        args: %[2]s
-`, plugin.Name, b), nil
+    - schedulerName: gpusched%s
+`, plugins), nil
 }

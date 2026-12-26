@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         size: ${{ fromJSON(inputs.sizes) }}
-        mode: [default, plugin]
+        mode: [upstream, plugin]
     name: ${{ matrix.mode }} ${{ matrix.size }}
     env:
       SIZE: ${{ matrix.size }}
@@ -38,8 +38,10 @@ jobs:
       - run: go build -o /tmp/replay ./cmd/replay
       - run: |
           read -r nodes pods gang <<< "$SIZE"
-          /tmp/replay setup --nodes "$nodes" --time-scale 1
-          scripts/cluster.sh "$MODE"
+          policy=fair
+          if [ "$MODE" = upstream ]; then policy=none; fi
+          /tmp/replay setup --nodes "$nodes" --time-scale 1 --policy "$policy"
+          scripts/cluster.sh plugin
           /tmp/replay burst --mode "$MODE" --nodes "$nodes" --pods "$pods" --gang "$gang" --out "out/burst-$nodes-$pods-$gang-$MODE.json"
       - if: failure()
         run: kubectl -n kube-system logs deploy/gpusched --tail 60 || true
