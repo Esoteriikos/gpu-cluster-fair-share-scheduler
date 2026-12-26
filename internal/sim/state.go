@@ -73,6 +73,11 @@ type Running struct {
 	flaggedIdle bool
 }
 
+// WallTime is when the run reaches an offset of the job, if it lasts that long.
+func (r *Running) WallTime(offset float64) float64 {
+	return r.Start + r.Setup + (offset-r.From)*r.Slow
+}
+
 func (r *Running) offset(now float64) float64 {
 	return r.From + max(0, now-r.Start-r.Setup)/r.Slow
 }
@@ -145,19 +150,23 @@ type State struct {
 	Metrics    *Metrics
 	Opts       Options
 
-	maxNodeGPUs     int
-	maxNodeByType   map[string]int
-	totalGPUs       int
-	downGPUs        int // GPUs on failed nodes
-	partialFree     int // free GPUs on nodes that are partly used
-	detector        *dcgm.Detector
-	lastIdleSample  float64
-	largeWaits      []float64
-	lastStarveCheck float64
-	onStart         func(r *Running)
-	onStop          func(r *Running)
-	onReturn        func(j *model.Job, at float64)
-	queued          int
+	maxNodeGPUs       int
+	maxNodeByType     map[string]int
+	totalGPUs         int
+	downGPUs          int // GPUs on failed nodes
+	partialFree       int // free GPUs on nodes that are partly used
+	detector          *dcgm.Detector
+	lastIdleSample    float64
+	largeWaits        []float64
+	lastStarveCheck   float64
+	onStart           func(r *Running)
+	onStop            func(r *Running)
+	onReturn          func(j *model.Job, at float64)
+	queued            int
+	obs               Observer
+	reasons, reported []reason // by Job.Seq
+	changed           []*model.Job
+	round             int
 	// started marks jobs whose first start is recorded, so a preempted job's
 	// wait is not counted twice.
 	started map[string]bool
@@ -239,6 +248,10 @@ func (st *State) Enqueue(j *model.Job) {
 	q[i] = j
 	ts.Queue = q
 	st.queued++
+	if st.obs != nil {
+		st.reasons[j.Seq], st.reported[j.Seq] = reason{}, reason{}
+		st.obs.Queued(st.Now, j)
+	}
 }
 
 // Dequeue removes a job from its team queue.
@@ -348,6 +361,9 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	if st.onStart != nil {
 		st.onStart(r)
 	}
+	if st.obs != nil {
+		st.obs.Started(st.Now, r)
+	}
 	return r
 }
 
@@ -397,7 +413,10 @@ func (st *State) recordPlacement(r *Running) {
 }
 
 // release frees a running job's GPUs and usage.
-func (st *State) release(r *Running) {
+func (st *State) release(r *Running, how End) {
+	if st.obs != nil {
+		st.obs.Stopped(st.Now, r, how)
+	}
 	st.forgetIdle(r)
 	st.Lend(r)
 	ts := st.TeamOf(r.Job)
@@ -408,7 +427,7 @@ func (st *State) release(r *Running) {
 
 // Preempt stops a running job and queues it again from its last checkpoint.
 func (st *State) Preempt(r *Running) {
-	st.interrupt(r)
+	st.interrupt(r, EndPreempted)
 	r.Team.Preempted++
 	r.Job.AddPreemption()
 	st.Metrics.Preemptions++
@@ -421,12 +440,12 @@ func (st *State) Preempt(r *Running) {
 
 // interrupt takes a job off its GPUs, sets it back to its last checkpoint and
 // returns the GPU-seconds that wasted.
-func (st *State) interrupt(r *Running) float64 {
+func (st *State) interrupt(r *Running, how End) float64 {
 	held := (st.Now - r.Start) * float64(r.Job.GPUs)
 	at := st.checkpoint(r)
 	lost := held - (at-r.From)*r.Slow*float64(r.Job.GPUs)
 	st.progress[r.Job.ID] = at
-	st.release(r)
+	st.release(r, how)
 	r.Team.GPUSeconds += held
 	st.lose(lost)
 	return lost
@@ -450,7 +469,7 @@ func (st *State) Reclaim(r *Running) {
 		resume = min(span.Start+span.Len, r.Job.Duration)
 	}
 	skipped := resume - off
-	st.release(r)
+	st.release(r, EndReclaimed)
 	ts := st.TeamOf(r.Job)
 	st.lose(min(r.Setup, st.Now-r.Start) * float64(r.Job.GPUs))
 	ts.Reclaimed++
@@ -470,7 +489,7 @@ func (st *State) Reclaim(r *Running) {
 }
 
 func (st *State) complete(r *Running) {
-	st.release(r)
+	st.release(r, EndDone)
 	st.lose(r.Setup * float64(r.Job.GPUs))
 	st.TeamOf(r.Job).GPUSeconds += (st.Now - r.Start) * float64(r.Job.GPUs)
 	st.finishJob(r)

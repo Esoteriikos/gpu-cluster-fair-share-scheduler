@@ -43,16 +43,24 @@ func (st *State) failNode(i int) {
 	}
 	sort.Slice(hit, func(a, b int) bool { return hit[a].Job.ID < hit[b].Job.ID })
 	for _, r := range hit {
-		st.Metrics.FailureLostGPUHours += st.interrupt(r) / 3600
+		st.Metrics.FailureLostGPUHours += st.interrupt(r, EndFailed) / 3600
 		st.Metrics.FailedRuns++
 		st.Enqueue(r.Job)
 	}
 	st.Metrics.NodeFailures++
 	// Every GPU on the node is free now, so the node counts as unused.
 	st.setDown(ns, true)
+	if st.obs != nil {
+		st.obs.Node(st.Now, i, true)
+	}
 }
 
-func (st *State) repairNode(i int) { st.setDown(&st.Nodes[i], false) }
+func (st *State) repairNode(i int) {
+	st.setDown(&st.Nodes[i], false)
+	if st.obs != nil {
+		st.obs.Node(st.Now, i, false)
+	}
+}
 
 func (st *State) setDown(ns *NodeState, down bool) {
 	n := ns.Node.GPUs

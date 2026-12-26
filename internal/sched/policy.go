@@ -112,6 +112,9 @@ type Policy struct {
 	Opts Options
 	// splitSince is when each held job was first offered only a split.
 	splitSince map[string]float64
+	// rest says why the jobs the last pass did not reach have to wait.
+	rest       sim.Why
+	restBehind *model.Job
 }
 
 // New builds a policy from options, normally a Preset with changes.
@@ -204,6 +207,12 @@ func (p *Policy) quotaBlocked(ts *sim.TeamState, j *model.Job) bool {
 func (p *Policy) Round(st *sim.State) {
 	for p.pass(st) {
 	}
+	st.EndRound(func(ts *sim.TeamState, j *model.Job) (sim.Why, *model.Job) {
+		if p.quotaBlocked(ts, j) {
+			return sim.WhyQuota, nil
+		}
+		return p.rest, p.restBehind
+	})
 }
 
 func (p *Policy) pass(st *sim.State) bool {
@@ -213,19 +222,23 @@ func (p *Policy) pass(st *sim.State) bool {
 	r := p.rank(st)
 	var reserved *model.Job // the blocked job that later ones may not delay
 	var res *reservation
+	p.rest, p.restBehind = sim.WhyQuota, nil
 	for n := 0; n < p.Opts.Window; n++ {
 		c, ok := r.next()
 		if !ok {
 			return false
 		}
 		held := false
+		why, behind := sim.WhyGPUs, (*model.Job)(nil)
 		if st.FreeFor(c.job) >= c.job.GPUs {
+			why = sim.WhyNode
 			if reserved != nil {
 				if res == nil {
 					v := p.reservation(st, reserved)
 					res = &v
 				}
 				if res.nodes == nil && !p.backfillOK(st, *res, reserved, c.job) {
+					st.Explain(c.job, sim.WhyReserved, reserved)
 					continue
 				}
 			}
@@ -238,25 +251,37 @@ func (p *Policy) pass(st *sim.State) bool {
 			}
 			slots, ok := p.place(st, c.job)
 			st.Free(hidden)
+			if len(hidden) > 0 {
+				why, behind = sim.WhyReserved, reserved
+			}
 			if ok {
 				if held = p.holdForPlacement(st, c.job, slots); !held {
 					delete(p.splitSince, c.job.ID)
 					st.Start(c.job, slots)
 					return true
 				}
+				why, behind = sim.WhyPlacement, nil
 			}
 		}
 		if n == 0 && !held && p.Opts.Preempt && p.preemptFor(st, &c) {
 			return true
 		}
-		if st.FreeGPUs == 0 || !p.Opts.Backfill && !p.Opts.SkipBlocked {
+		st.Explain(c.job, why, behind)
+		if !p.Opts.Backfill && !p.Opts.SkipBlocked {
+			p.rest, p.restBehind = sim.WhyOrder, c.job
+			return false
+		}
+		if st.FreeGPUs == 0 {
+			p.rest = sim.WhyGPUs
 			return false
 		}
 		// A held job could start now, so it needs no place kept.
 		if p.Opts.Backfill && reserved == nil && !held && st.Now-c.job.Submit >= p.Opts.ReserveAfter {
 			reserved = c.job
+			st.Explain(c.job, sim.WhyNext, nil)
 		}
 	}
+	p.rest = sim.WhyLater
 	return false
 }
 
