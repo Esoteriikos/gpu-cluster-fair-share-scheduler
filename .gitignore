@@ -12,3 +12,6 @@ Thumbs.db
 /PLAN.md
 /.tmp/
 .env
+# manifests and results of local kind runs
+/k8s/gen/
+/k8s/out/

@@ -1,0 +1,57 @@
+# Replays a day of the Philly trace on a kind cluster under each scheduler.
+name: kind
+on:
+  workflow_dispatch:
+    inputs:
+      modes:
+        description: JSON list of schedulers
+        default: '["default", "kueue", "plugin"]'
+      slice:
+        description: flags that choose the jobs and the cluster
+        default: "--from-day 64 --days 1 --load 3"
+      scale:
+        description: trace seconds per second
+        default: "120"
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(inputs.modes) }}
+    name: ${{ matrix.mode }}
+    env:
+      SLICE: ${{ inputs.slice }}
+      SCALE: ${{ inputs.scale }}
+      MODE: ${{ matrix.mode }}
+    defaults:
+      run:
+        working-directory: k8s
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: k8s/go.mod
+          cache-dependency-path: k8s/go.sum
+      - run: go install sigs.k8s.io/kind@v0.33.0
+      - run: go build -o /tmp/replay ./cmd/replay
+      # shellcheck disable=SC2086
+      - run: /tmp/replay setup $SLICE --time-scale "$SCALE"
+      - run: scripts/cluster.sh "$MODE"
+      - run: /tmp/replay run $SLICE --mode "$MODE" --time-scale "$SCALE" --out "out/$MODE.json"
+      - name: logs
+        if: always()
+        run: |
+          kubectl get pods -A --field-selector status.phase=Pending | tail -n 15
+          kubectl get events -A --sort-by=.lastTimestamp | tail -n 15
+          kubectl -n kube-system logs deploy/gpusched --tail 60 || true
+          kubectl -n kueue-system logs deploy/kueue-controller-manager --tail 40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kind-${{ matrix.mode }}
+          path: k8s/out/
+          if-no-files-found: ignore
