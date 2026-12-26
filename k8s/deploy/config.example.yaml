@@ -1,0 +1,27 @@
+# Configuration of the scheduler. A team is a namespace; quota is in GPUs and
+# weight is its fair share. Change the teams, then apply this file and
+# scheduler.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: gpusched-config, namespace: kube-system}
+data:
+  config.yaml: |
+    apiVersion: kubescheduler.config.k8s.io/v1
+    kind: KubeSchedulerConfiguration
+    leaderElection: {leaderElect: false}
+    clientConnection: {qps: 500, burst: 1000}
+    profiles:
+    - schedulerName: gpusched
+      plugins:
+        multiPoint:
+          enabled: [{name: FairShare}]
+        postFilter:
+          disabled: [{name: DefaultPreemption}]
+      pluginConfig:
+      - name: FairShare
+        args:
+          policy: fair
+          rackLabel: topology.kubernetes.io/zone
+          teams:
+          - {name: research, quota: 64, weight: 0.5}
+          - {name: product, quota: 64, weight: 0.5}

@@ -1,0 +1,5 @@
+BenchmarkRound-4   	      10	 103098734 ns/op	28245920 B/op	  301558 allocs/op
+BenchmarkRound-4   	      10	 103909405 ns/op	28245360 B/op	  301558 allocs/op
+BenchmarkRound-4   	      10	 104702383 ns/op	28245361 B/op	  301558 allocs/op
+BenchmarkRound-4   	      10	 102367476 ns/op	28245361 B/op	  301558 allocs/op
+BenchmarkRound-4   	      10	 104158336 ns/op	28245360 B/op	  301558 allocs/op
