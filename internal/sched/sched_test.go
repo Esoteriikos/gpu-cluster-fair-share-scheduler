@@ -399,3 +399,44 @@ func TestWithoutAReservationALargeJobIsPassed(t *testing.T) {
 		t.Errorf("large jobs = %d; none is bigger than the node", m.LargeJobs)
 	}
 }
+
+// Team a holds all four GPUs, two over its quota, when b asks for two at
+// minute 40. Checkpoints come every 10 minutes and resuming takes 2.
+// Stopping a1 (started at 0) loses nothing but the restart; a2 (started at 1)
+// is 9 minutes past its last checkpoint.
+func TestPreemptionResumesFromACheckpoint(t *testing.T) {
+	jobs := func() []*model.Job {
+		return []*model.Job{job("a1", "a", 0, 2, 100), job("a2", "a", 1, 2, 100), job("b1", "b", 40, 2, 10)}
+	}
+	for _, tc := range []struct {
+		name     string
+		edit     func(*sched.Options)
+		b1       float64 // start of b1
+		lost     float64 // GPU-minutes
+		makespan float64
+	}{
+		// a2 restarts at 50 from minute 30 of its work: 50 + 2 + 70.
+		{"youngest", func(*sched.Options) {}, 40, (9 + 2) * 2, 122},
+		// a1 restarts at 50 from minute 40 of its work: 50 + 2 + 60.
+		{"cheapest", func(o *sched.Options) { o.CheapVictims = true }, 40, 2 * 2, 112},
+		// b1 would get a1's GPUs at 100, so starting now gains it 60 minutes.
+		// Wasting 2 minutes a GPU is within half of that, not within 1%.
+		{"worth it", func(o *sched.Options) { o.CheapVictims, o.Payback = true, 0.5 }, 40, 2 * 2, 112},
+		{"not worth it", func(o *sched.Options) { o.CheapVictims, o.Payback = true, 0.01 }, 100, 0, 110},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+			m, r := run(t, c, "drf-topo-backfill-preempt", func(o *sched.Options, s *sim.Options) {
+				tc.edit(o)
+				s.CheckpointEvery, s.RestartCost = 10*minute, 2*minute
+			}, jobs()...)
+			r.want(t, map[string]float64{"b1": tc.b1})
+			if math.Abs(m.LostGPUHours*60-tc.lost) > 1e-6 {
+				t.Errorf("lost %v GPU-minutes, want %v", m.LostGPUHours*60, tc.lost)
+			}
+			if math.Abs(m.MakespanH*60-tc.makespan) > 1e-6 {
+				t.Errorf("last job ended at minute %v, want %v", m.MakespanH*60, tc.makespan)
+			}
+		})
+	}
+}

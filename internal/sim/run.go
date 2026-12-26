@@ -35,8 +35,15 @@ type Options struct {
 	// SpreadPenalty stretches the run of a job that fits on one node but was
 	// placed across several: 0.2 means 20% longer. Zero measures scheduling
 	// alone.
-	SpreadPenalty float64     `json:"spread_penalty"`
-	Idle          IdleOptions `json:"idle"`
+	SpreadPenalty float64 `json:"spread_penalty"`
+	// CheckpointEvery is how much of its own run a job completes between
+	// checkpoints, in seconds. A stopped job goes back to the last one; zero
+	// means none are written and it starts the run again.
+	CheckpointEvery float64 `json:"checkpoint_every_s"`
+	// RestartCost is the time a job holds its GPUs without making progress
+	// when it resumes from the middle: loading the checkpoint and warming up.
+	RestartCost float64     `json:"restart_cost_s"`
+	Idle        IdleOptions `json:"idle"`
 	// MaxJobs stops after this many arrivals; zero means all.
 	MaxJobs int `json:"max_jobs,omitempty"`
 }
