@@ -26,6 +26,7 @@ pai() {
 (
   pai pai
   pai pai-estimate-error --scheduler drf-topo-backfill --estimate-sigma 1
+  pai pai-no-reservation --scheduler drf-topo --no-reservation
   pai pai-window64 --scheduler drf-topo-backfill --window 64
 ) &
 philly philly-load80 --load 0.8
@@ -33,6 +34,7 @@ philly philly-load95 --load 0.95
 
 # What each setting is worth.
 philly philly-load95-no-aging --load 0.95 --scheduler drf --aging 0
+philly philly-load95-no-reservation --load 0.95 --scheduler drf-topo --no-reservation
 philly philly-load80-spread20 --load 0.8 --scheduler drf,drf-topo --spread-penalty 0.2
 
 # Idle GPUs: detect only, reclaim from teams over quota, reclaim from anyone.

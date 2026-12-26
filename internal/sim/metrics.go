@@ -51,6 +51,7 @@ type Metrics struct {
 	// a policy can starve without the overall percentiles showing it.
 	LargeJobs       int     `json:"large_jobs"`
 	LargeWaitP95Min float64 `json:"large_wait_p95_min"`
+	LargeWaitMaxMin float64 `json:"large_wait_max_min"`
 	DelayP50Min     float64 `json:"delay_p50_min"`
 	DelayP95Min     float64 `json:"delay_p95_min"`
 	DelayMeanMin    float64 `json:"delay_mean_min"`
@@ -265,6 +266,7 @@ func (m *Metrics) finish(st *State, jobsByTeam map[string]int, demandByTeam map[
 	m.WaitMeanMin = mean(allWaits) / 60
 	m.LargeJobs = len(st.largeWaits)
 	m.LargeWaitP95Min = percentile(st.largeWaits, 0.95) / 60
+	m.LargeWaitMaxMin = percentile(st.largeWaits, 1) / 60
 	m.DelayP50Min = percentile(allDelays, 0.5) / 60
 	m.DelayP95Min = percentile(allDelays, 0.95) / 60
 	m.DelayMeanMin = mean(allDelays) / 60

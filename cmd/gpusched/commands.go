@@ -39,6 +39,7 @@ func runSimulate(args []string) error {
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
 	window := fs.Int("window", 0, "how many queued jobs to look at past a blocked one (0 = the preset)")
+	noReserve := fs.Bool("no-reservation", false, "let any job that fits pass a blocked one, instead of keeping a place for it")
 	cpuProfile := fs.String("cpuprofile", "", "write a CPU profile here")
 	quiet := fs.Bool("quiet", false, "print only the summary table")
 	if err := fs.Parse(args); err != nil {
@@ -109,6 +110,10 @@ func runSimulate(args []string) error {
 		po.AgingPerHour = *aging
 		if *window > 0 {
 			po.Window = *window
+		}
+		if *noReserve && po.Order == "drf" {
+			po.Backfill, po.SkipBlocked = false, true
+			po.Name += "-no-reservation"
 		}
 		policies[i] = sched.New(po)
 	}
