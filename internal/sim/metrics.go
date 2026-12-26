@@ -199,7 +199,8 @@ func deviation(x []float64) (stddev, jain float64) {
 	return math.Sqrt(v), sum * sum / (n * sq)
 }
 
-func percentile(xs []float64, p float64) float64 {
+// Percentile interpolates between the two nearest values; p is 0 to 1.
+func Percentile(xs []float64, p float64) float64 {
 	if len(xs) == 0 {
 		return 0
 	}
@@ -253,8 +254,8 @@ func (m *Metrics) finish(st *State, jobsByTeam map[string]int, demandByTeam map[
 		tm := TeamMetrics{
 			Team: ts.Team.Name, Quota: ts.Team.Quota, Weight: ts.Team.Weight,
 			Jobs: jobsByTeam[ts.Team.Name], Finished: ts.Finished,
-			WaitP50Min: percentile(ts.Waits, 0.5) / 60, WaitP95Min: percentile(ts.Waits, 0.95) / 60,
-			WaitMeanMin: mean(ts.Waits) / 60, DelayP95Min: percentile(ts.Delays, 0.95) / 60,
+			WaitP50Min: Percentile(ts.Waits, 0.5) / 60, WaitP95Min: Percentile(ts.Waits, 0.95) / 60,
+			WaitMeanMin: mean(ts.Waits) / 60, DelayP95Min: Percentile(ts.Delays, 0.95) / 60,
 			Starved: ts.Starved, Preempted: ts.Preempted, Reclaimed: ts.Reclaimed,
 			GPUHoursUsed: ts.GPUSeconds / 3600, GPUHoursDemand: demandByTeam[ts.Team.Name] / 3600,
 		}
@@ -267,13 +268,13 @@ func (m *Metrics) finish(st *State, jobsByTeam map[string]int, demandByTeam map[
 		allWaits = append(allWaits, ts.Waits...)
 		allDelays = append(allDelays, ts.Delays...)
 	}
-	m.WaitP50Min = percentile(allWaits, 0.5) / 60
-	m.WaitP95Min = percentile(allWaits, 0.95) / 60
+	m.WaitP50Min = Percentile(allWaits, 0.5) / 60
+	m.WaitP95Min = Percentile(allWaits, 0.95) / 60
 	m.WaitMeanMin = mean(allWaits) / 60
 	m.LargeJobs = len(st.largeWaits)
-	m.LargeWaitP95Min = percentile(st.largeWaits, 0.95) / 60
-	m.LargeWaitMaxMin = percentile(st.largeWaits, 1) / 60
-	m.DelayP50Min = percentile(allDelays, 0.5) / 60
-	m.DelayP95Min = percentile(allDelays, 0.95) / 60
+	m.LargeWaitP95Min = Percentile(st.largeWaits, 0.95) / 60
+	m.LargeWaitMaxMin = Percentile(st.largeWaits, 1) / 60
+	m.DelayP50Min = Percentile(allDelays, 0.5) / 60
+	m.DelayP95Min = Percentile(allDelays, 0.95) / 60
 	m.DelayMeanMin = mean(allDelays) / 60
 }

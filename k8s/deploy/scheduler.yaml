@@ -1,0 +1,48 @@
+# The scheduler as a second scheduler of the cluster: pods choose it with
+# spec.schedulerName: gpusched. It reads its configuration from the ConfigMap
+# gpusched-config in kube-system.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: gpusched, namespace: kube-system}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: gpusched-kube-scheduler}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: "system:kube-scheduler"}
+subjects: [{kind: ServiceAccount, name: gpusched, namespace: kube-system}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: gpusched-volume-scheduler}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: "system:volume-scheduler"}
+subjects: [{kind: ServiceAccount, name: gpusched, namespace: kube-system}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: gpusched-authentication-reader, namespace: kube-system}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: extension-apiserver-authentication-reader}
+subjects: [{kind: ServiceAccount, name: gpusched, namespace: kube-system}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gpusched, namespace: kube-system, labels: {app: gpusched}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: gpusched}}
+  template:
+    metadata: {labels: {app: gpusched}}
+    spec:
+      serviceAccountName: gpusched
+      priorityClassName: system-cluster-critical
+      tolerations: [{key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}]
+      nodeSelector: {node-role.kubernetes.io/control-plane: ""}
+      containers:
+      - name: kube-scheduler
+        image: gpusched:local
+        imagePullPolicy: IfNotPresent
+        args: [--config=/etc/gpusched/config.yaml, --v=2]
+        readinessProbe:
+          httpGet: {path: /healthz, port: 10259, scheme: HTTPS}
+          periodSeconds: 2
+        volumeMounts: [{name: config, mountPath: /etc/gpusched, readOnly: true}]
+      volumes: [{name: config, configMap: {name: gpusched-config}}]
