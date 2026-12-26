@@ -32,7 +32,7 @@ func (st *State) Hold(j *model.Job, gpus map[int]int, start, savedAt float64) *R
 	}
 	sort.Ints(nodes)
 	for _, ni := range nodes {
-		r.Slots = append(r.Slots, st.take(ni, gpus[ni])...)
+		r.Slots = append(r.Slots, st.Take(ni, gpus[ni])...)
 		r.GPUType = st.Nodes[ni].Node.GPUType
 	}
 	st.Running[j.ID] = r
@@ -41,14 +41,14 @@ func (st *State) Hold(j *model.Job, gpus map[int]int, start, savedAt float64) *R
 
 // Block takes GPUs out of use that no team's job holds, such as those of a
 // pod that is shutting down.
-func (st *State) Block(node, gpus int) { st.take(node, gpus) }
+func (st *State) Block(node, gpus int) { st.Take(node, gpus) }
 
-// take marks up to n free GPUs of a node busy.
-func (st *State) take(node, n int) []Slot {
+// Take marks up to n free GPUs of a node busy.
+func (st *State) Take(node, n int) []Slot {
 	ns := &st.Nodes[node]
 	var out []Slot
 	for g := range ns.Free {
-		if len(out) == n {
+		if len(out) >= n {
 			break
 		}
 		if ns.Free[g] {

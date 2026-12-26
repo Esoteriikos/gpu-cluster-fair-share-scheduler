@@ -225,11 +225,20 @@ func (p *Policy) pass(st *sim.State) bool {
 					v := p.reservation(st, reserved)
 					res = &v
 				}
-				if !p.backfillOK(st, *res, reserved, c.job) {
+				if res.nodes == nil && !p.backfillOK(st, *res, reserved, c.job) {
 					continue
 				}
 			}
-			if slots, ok := p.place(st, c.job); ok {
+			// A job that would still run then must leave the reserved GPUs alone.
+			var hidden []sim.Slot
+			if reserved != nil && st.Now+c.job.Estimate > res.at {
+				for node, spare := range res.nodes {
+					hidden = append(hidden, st.Take(node, st.Nodes[node].FreeCount-spare)...)
+				}
+			}
+			slots, ok := p.place(st, c.job)
+			st.Free(hidden)
+			if ok {
 				if held = p.holdForPlacement(st, c.job, slots); !held {
 					delete(p.splitSince, c.job.ID)
 					st.Start(c.job, slots)
@@ -272,11 +281,16 @@ type reservation struct {
 	at   float64
 	free int
 	ok   bool
+	// nodes is set for jobs of pods larger than one GPU, for which a count of
+	// free GPUs says little: where the pods will go, and how many GPUs of
+	// those nodes they leave.
+	nodes map[int]int
 }
 
 type release struct {
 	t float64
 	g int
+	r *sim.Running
 }
 
 type releases []release
@@ -304,11 +318,14 @@ func (p *Policy) reservation(st *sim.State, head *model.Job) reservation {
 				// let backfill pass the reserved job for as long as it lasts.
 				end = st.Now + (st.Now - r.Start)
 			}
-			rels = append(rels, release{t: end, g: r.Job.GPUs})
+			rels = append(rels, release{t: end, g: r.Job.GPUs, r: r})
 		}
 	}
 	// Only the first few releases matter, so a heap beats sorting them all.
 	heap.Init(&rels)
+	if head.PodGPUs > 1 {
+		return p.reserveNodes(st, head, rels)
+	}
 	for len(rels) > 0 {
 		r := heap.Pop(&rels).(release)
 		free += r.g
@@ -322,6 +339,38 @@ func (p *Policy) reservation(st *sim.State, head *model.Job) reservation {
 		return reservation{at: r.t, free: free, ok: true}
 	}
 	return reservation{}
+}
+
+// reserveNodes finds the first moment at which the job's pods fit, by letting
+// the running jobs end in order.
+func (p *Policy) reserveNodes(st *sim.State, head *model.Job, rels releases) reservation {
+	var gone []*sim.Running
+	defer func() {
+		for _, r := range gone {
+			st.Return(r)
+		}
+	}()
+	for len(rels) > 0 {
+		t := rels[0].t
+		for len(rels) > 0 && rels[0].t == t {
+			r := heap.Pop(&rels).(release).r
+			st.Lend(r)
+			gone = append(gone, r)
+		}
+		slots, ok := p.place(st, head)
+		if !ok {
+			continue
+		}
+		res := reservation{at: t, ok: true, nodes: map[int]int{}}
+		for _, s := range slots {
+			if _, seen := res.nodes[s.Node]; !seen {
+				res.nodes[s.Node] = st.Nodes[s.Node].FreeCount
+			}
+			res.nodes[s.Node]--
+		}
+		return res
+	}
+	return reservation{nodes: map[int]int{}}
 }
 
 // usable says whether a running job's GPUs are of a type job j can use.
@@ -340,6 +389,13 @@ func (p *Policy) backfillOK(st *sim.State, res reservation, head, j *model.Job) 
 		return false
 	}
 	return st.Now+j.Estimate <= res.at || res.free-j.GPUs >= head.GPUs
+}
+
+// victim is a job that preemption may stop, and what that wastes in seconds
+// per GPU.
+type victim struct {
+	*sim.Running
+	cost float64
 }
 
 // preemptFor tries to free GPUs for a head job whose team is below quota by
@@ -366,10 +422,6 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 	if excess < float64(need) {
 		return false
 	}
-	type victim struct {
-		*sim.Running
-		cost float64 // seconds wasted per GPU
-	}
 	var victims []victim
 	for _, r := range st.Running {
 		if r.Team == ts || !r.Team.OverQuota() || !usable(r, j) ||
@@ -395,38 +447,18 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 		}
 		return x.Job.ID < y.Job.ID
 	})
-	// Check we can gather enough before touching anything.
-	gather := 0
-	over := map[*sim.TeamState]float64{}
+	// Know that it works before touching anything.
 	var chosen []victim
-	for _, v := range victims {
-		if gather >= need {
-			break
-		}
-		if _, ok := over[v.Team]; !ok {
-			over[v.Team] = v.Team.Usage.GPU - float64(v.Team.Team.Quota)
-		}
-		if over[v.Team] < float64(v.Job.GPUs) {
-			continue // would push the victim's team below its guarantee
-		}
-		over[v.Team] -= float64(v.Job.GPUs)
-		chosen = append(chosen, v)
-		gather += v.Job.GPUs
+	switch {
+	case j.PodGPUs <= 1:
+		chosen = p.enough(victims, need)
+	case j.PodGPUs == j.GPUs:
+		chosen = p.onOneNode(st, j, victims)
+	default:
+		chosen = p.untilItFits(st, j, victims)
 	}
-	if gather < need {
+	if len(chosen) == 0 {
 		return false
-	}
-	if p.Opts.CheapVictims {
-		// A large late pick can make earlier ones unnecessary.
-		kept := chosen[:0]
-		for _, v := range chosen {
-			if gather-v.Job.GPUs >= need {
-				gather -= v.Job.GPUs
-				continue
-			}
-			kept = append(kept, v)
-		}
-		chosen = kept
 	}
 	for _, v := range chosen {
 		st.Preempt(v.Running)
@@ -436,4 +468,142 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 		st.Start(j, slots)
 	}
 	return ok
+}
+
+// spare tracks how far each team is above its quota while victims are picked.
+type spare map[*sim.TeamState]float64
+
+// take counts a victim against its team, unless that would push the team
+// below its quota.
+func (s spare) take(v victim) bool {
+	left, ok := s[v.Team]
+	if !ok {
+		left = v.Team.Usage.GPU - float64(v.Team.Team.Quota)
+	}
+	if left < float64(v.Job.GPUs) {
+		return false
+	}
+	s[v.Team] = left - float64(v.Job.GPUs)
+	return true
+}
+
+// enough takes victims in order until they hold need GPUs, wherever those are.
+func (p *Policy) enough(victims []victim, need int) []victim {
+	over := spare{}
+	gather := 0
+	var chosen []victim
+	for _, v := range victims {
+		if gather >= need {
+			break
+		}
+		if over.take(v) {
+			chosen = append(chosen, v)
+			gather += v.Job.GPUs
+		}
+	}
+	if gather < need {
+		return nil
+	}
+	if !p.Opts.CheapVictims {
+		return chosen
+	}
+	// A large late pick can make earlier ones unnecessary.
+	kept := chosen[:0]
+	for _, v := range chosen {
+		if gather-v.Job.GPUs >= need {
+			gather -= v.Job.GPUs
+			continue
+		}
+		kept = append(kept, v)
+	}
+	return kept
+}
+
+// onOneNode picks, for a job of one pod, the node that can be cleared at the
+// lowest cost.
+func (p *Policy) onOneNode(st *sim.State, j *model.Job, victims []victim) []victim {
+	byNode := map[int][]victim{}
+	for _, v := range victims {
+		seen := map[int]bool{}
+		for _, s := range v.Slots {
+			if !seen[s.Node] {
+				seen[s.Node] = true
+				byNode[s.Node] = append(byNode[s.Node], v)
+			}
+		}
+	}
+	on := func(v victim, node int) (n int) {
+		for _, s := range v.Slots {
+			if s.Node == node {
+				n++
+			}
+		}
+		return n
+	}
+	var best []victim
+	bestWaste := 0.0
+	for node := range st.Nodes {
+		if len(byNode[node]) == 0 || !st.NodeMatches(st.Nodes[node].Node, j) {
+			continue
+		}
+		over := spare{}
+		free := st.Nodes[node].FreeCount
+		var chosen []victim
+		for _, v := range byNode[node] {
+			if free >= j.GPUs {
+				break
+			}
+			if over.take(v) {
+				chosen = append(chosen, v)
+				free += on(v, node)
+			}
+		}
+		if free < j.GPUs {
+			continue
+		}
+		waste := 0.0
+		kept := chosen[:0]
+		for _, v := range chosen {
+			if free-on(v, node) >= j.GPUs {
+				free -= on(v, node)
+				continue
+			}
+			kept = append(kept, v)
+			waste += v.cost * float64(v.Job.GPUs)
+		}
+		if best == nil || waste < bestWaste {
+			best, bestWaste = kept, waste
+		}
+	}
+	return best
+}
+
+// untilItFits takes victims in order until the job's pods have room, then
+// spares those it could do without.
+func (p *Policy) untilItFits(st *sim.State, j *model.Job, victims []victim) []victim {
+	over := spare{}
+	var chosen []victim
+	fits := func() bool { _, ok := p.place(st, j); return ok }
+	ok := false
+	for _, v := range victims {
+		if over.take(v) {
+			st.Lend(v.Running)
+			chosen = append(chosen, v)
+			if ok = fits(); ok {
+				break
+			}
+		}
+	}
+	var kept []victim
+	for _, v := range chosen {
+		st.Return(v.Running)
+		if ok && !fits() {
+			st.Lend(v.Running)
+			kept = append(kept, v)
+		}
+	}
+	for _, v := range kept {
+		st.Return(v.Running)
+	}
+	return kept
 }

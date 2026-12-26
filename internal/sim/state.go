@@ -284,6 +284,36 @@ func (st *State) occupy(s Slot) {
 	st.FreeByType[ns.Node.GPUType]--
 }
 
+// Lend marks a running job's GPUs free without stopping it, to find out what
+// would fit if it left. Return undoes it.
+func (st *State) Lend(r *Running) {
+	st.Free(r.Slots)
+}
+
+// Free gives back slots got from Take.
+func (st *State) Free(slots []Slot) {
+	for _, s := range slots {
+		st.vacate(s)
+	}
+}
+
+// Return undoes Lend.
+func (st *State) Return(r *Running) {
+	for _, s := range r.Slots {
+		st.occupy(s)
+	}
+}
+
+func (st *State) vacate(s Slot) {
+	ns := &st.Nodes[s.Node]
+	ns.Free[s.GPU] = true
+	st.partialFree -= ns.partial()
+	ns.FreeCount++
+	st.partialFree += ns.partial()
+	st.FreeGPUs++
+	st.FreeByType[ns.Node.GPUType]++
+}
+
 // Start places a queued job on the given slots now.
 func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	if len(slots) != j.GPUs {
@@ -369,15 +399,7 @@ func (st *State) recordPlacement(r *Running) {
 // release frees a running job's GPUs and usage.
 func (st *State) release(r *Running) {
 	st.forgetIdle(r)
-	for _, s := range r.Slots {
-		ns := &st.Nodes[s.Node]
-		ns.Free[s.GPU] = true
-		st.partialFree -= ns.partial()
-		ns.FreeCount++
-		st.partialFree += ns.partial()
-		st.FreeGPUs++
-		st.FreeByType[ns.Node.GPUType]++
-	}
+	st.Lend(r)
 	ts := st.TeamOf(r.Job)
 	ts.Usage = ts.Usage.Sub(r.Job.Request(st.Cluster.Defaults))
 	delete(st.Running, r.Job.ID)

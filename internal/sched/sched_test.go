@@ -613,3 +613,85 @@ func TestLiveStatePreemptsAndPlaces(t *testing.T) {
 		t.Errorf("%d GPUs free and %d jobs queued, want none", st.FreeGPUs, st.Queued())
 	}
 }
+
+// live sets up nodes of four GPUs held by jobs of team a, each saved some
+// minutes ago, and runs one round for a job of team b.
+func live(t *testing.T, nodes int, quotaA int, held []heldJob, want *model.Job) (stopped, started []string, st *sim.State) {
+	t.Helper()
+	c := cluster(nodes, 4, model.Team{Name: "a", Quota: quotaA, Weight: .5}, model.Team{Name: "b", Quota: 4*nodes - quotaA, Weight: .5})
+	po, err := sched.Preset("fair")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st = sim.NewLive(c, sim.DefaultOptions(), 600*minute,
+		func(r *sim.Running) { started = append(started, r.Job.ID) },
+		func(r *sim.Running) { stopped = append(stopped, r.Job.ID) })
+	for _, h := range held {
+		j := job(h.id, "a", 0, h.gpus, 900)
+		j.Estimate = j.Duration
+		st.Hold(j, map[int]int{h.node: h.gpus}, 0, (600-h.savedAgo)*minute)
+	}
+	want.Estimate = want.Duration
+	st.Enqueue(want)
+	sched.New(po).Round(st)
+	return stopped, started, st
+}
+
+type heldJob struct {
+	id         string
+	node, gpus int
+	savedAgo   float64
+}
+
+// A 4-GPU pod needs a whole node. Stopping x, the cheapest, would free enough
+// GPUs in total but no node; stopping y clears node 1.
+func TestPreemptionClearsANode(t *testing.T) {
+	held := []heldJob{{"x", 0, 2, 1}, {"y", 1, 2, 2}, {"z", 0, 2, 3}}
+	pod := job("pod", "b", 0, 4, 60)
+	pod.PodGPUs = 4
+	stopped, started, st := live(t, 2, 4, held, pod)
+	if !reflect.DeepEqual(stopped, []string{"y"}) || !reflect.DeepEqual(started, []string{"pod"}) {
+		t.Errorf("stopped %v, started %v; want y stopped and pod started", stopped, started)
+	}
+	if st.FreeGPUs != 0 {
+		t.Errorf("%d GPUs free, want 0", st.FreeGPUs)
+	}
+}
+
+// No node can be cleared without taking a below its quota, so nothing stops.
+func TestPreemptionStopsNothingInVain(t *testing.T) {
+	held := []heldJob{{"x", 0, 1, 1}, {"y", 1, 3, 2}, {"z", 0, 3, 3}}
+	pod := job("pod", "b", 0, 4, 60)
+	pod.PodGPUs = 4
+	stopped, started, st := live(t, 2, 5, held, pod)
+	if len(stopped) != 0 || len(started) != 0 {
+		t.Errorf("stopped %v, started %v; want nothing", stopped, started)
+	}
+	if st.FreeGPUs != 1 {
+		t.Errorf("%d GPUs free, want 1 as before", st.FreeGPUs)
+	}
+}
+
+// Two 4-GPU pods need two whole nodes of three; w is needed, x and y are not.
+func TestPreemptionForSeveralPodsSparesOthers(t *testing.T) {
+	held := []heldJob{{"x", 0, 1, 1}, {"w", 1, 1, 2}, {"y", 0, 3, 3}}
+	pods := job("pods", "b", 0, 8, 60)
+	pods.PodGPUs = 4
+	stopped, started, _ := live(t, 3, 3, held, pods)
+	if !reflect.DeepEqual(stopped, []string{"w"}) || !reflect.DeepEqual(started, []string{"pods"}) {
+		t.Errorf("stopped %v, started %v; want w stopped and pods started", stopped, started)
+	}
+}
+
+// Nodes 0 and 1 each have two GPUs free, so a 4-GPU pod has to wait for "a"
+// to end at minute 10 on node 0. "long" may use node 1 meanwhile, but its twin
+// has only node 0 left and would be in the way.
+func TestReservationKeepsANodeForAPod(t *testing.T) {
+	c := cluster(2, 4, model.Team{Name: "t", Quota: 8, Weight: 1})
+	pod := job("pod", "t", 1, 4, 10)
+	pod.PodGPUs = 4
+	_, r := run(t, c, "drf-topo-backfill", nil,
+		job("a", "t", 0, 2, 10), job("a-fill", "t", 0, 2, 0.5), job("b", "t", 0, 2, 60),
+		pod, job("long", "t", 2, 2, 60), job("twin", "t", 2, 2, 60), job("short", "t", 3, 2, 5))
+	r.want(t, map[string]float64{"pod": 10, "long": 2, "short": 3, "twin": 20})
+}
