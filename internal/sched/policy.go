@@ -63,6 +63,9 @@ type Options struct {
 	// GPU-hours for each GPU-hour the waiting job gains by starting now
 	// rather than at its reservation. Zero means no such limit.
 	Payback float64 `json:"payback"`
+	// MaxLoss protects a job that would waste more than this many seconds
+	// per GPU if it were stopped now. Zero means no such limit.
+	MaxLoss float64 `json:"max_loss_s"`
 }
 
 // Presets are the schedulers compared in PLAN.md.
@@ -371,7 +374,11 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 			st.Now-r.Start < p.Opts.MinRuntime || r.Job.Preemptions() >= p.Opts.MaxPreemptions {
 			continue
 		}
-		victims = append(victims, victim{r, st.StopCost(r)})
+		cost := st.StopCost(r)
+		if p.Opts.MaxLoss > 0 && cost > p.Opts.MaxLoss {
+			continue
+		}
+		victims = append(victims, victim{r, cost})
 	}
 	sort.Slice(victims, func(a, b int) bool {
 		x, y := victims[a], victims[b]

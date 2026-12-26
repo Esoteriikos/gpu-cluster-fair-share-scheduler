@@ -39,6 +39,7 @@ func runSimulate(args []string) error {
 	restart := fs.Duration("restart-cost", 0, "time a resumed job holds its GPUs before it makes progress")
 	victims := fs.String("victims", "youngest", "which jobs preemption stops first: youngest, cheapest (least work since a checkpoint)")
 	payback := fs.Float64("payback", 0, "preempt only when it wastes at most this many GPU-hours per GPU-hour the waiting job gains (0 = no limit)")
+	maxLoss := fs.Duration("max-loss", 0, "never stop a job that would waste more than this per GPU (0 = no limit)")
 	seed := fs.Int64("seed", 1, "random seed for estimate errors")
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
@@ -122,6 +123,7 @@ func runSimulate(args []string) error {
 		po.AgingPerHour = *aging
 		po.CheapVictims = *victims == "cheapest"
 		po.Payback = *payback
+		po.MaxLoss = maxLoss.Seconds()
 		po.ReserveAfter = reserveAfter.Seconds()
 		if po.Topology {
 			po.PlacementWait, po.PlacementWaitShare = placeWait.Seconds(), *placeShare
