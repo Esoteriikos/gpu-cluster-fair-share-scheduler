@@ -103,64 +103,65 @@ type candidate struct {
 	score float64
 }
 
-// order returns the head job, and with backfill up to Window jobs, in
-// policy order, leaving out teams whose quota blocks their next job. Within a team the
-// queue is already priority-then-submit ordered; across teams FIFO merges
-// by submit time and DRF picks the lowest weighted dominant share, less
-// aging and priority boosts.
-func (p *Policy) order(st *sim.State) []candidate {
-	idx := make([]int, len(st.TeamList))
-	shares := make([]float64, len(st.TeamList))
+// ranker hands out queued jobs in policy order, one at a time, because most
+// rounds only need the first. Within a team the queue is already ordered by
+// priority, then submit time. Across teams FIFO merges by submit time and DRF
+// picks the lowest weighted dominant share, less aging and priority boosts.
+// Jobs their team's quota blocks are left out.
+type ranker struct {
+	p      *Policy
+	st     *sim.State
+	idx    []int
+	shares []float64
+}
+
+func (p *Policy) rank(st *sim.State) *ranker {
+	r := &ranker{p: p, st: st, idx: make([]int, len(st.TeamList)), shares: make([]float64, len(st.TeamList))}
 	for i, ts := range st.TeamList {
-		shares[i] = ts.Share(st.Cap)
+		r.shares[i] = ts.Share(st.Cap)
 	}
-	var out []candidate
-	window := 1
-	if p.Opts.Backfill || p.Opts.SkipBlocked {
-		window = p.Opts.Window
-	}
-	for len(out) < window {
-		best := -1
-		bestScore := 0.0
-		blocked := false
-		for i, ts := range st.TeamList {
-			if idx[i] >= len(ts.Queue) {
-				continue
-			}
-			j := ts.Queue[idx[i]]
-			if p.quotaBlocked(ts, j) {
-				if p.Opts.SkipBlocked && idx[i] < p.Opts.Window {
-					idx[i]++
-				} else {
-					// Order holds inside a team, so its later jobs wait too.
-					idx[i] = len(ts.Queue)
-				}
-				blocked = true
-				break
-			}
-			var s float64
-			if p.Opts.Order == "fifo" {
-				s = j.Submit
-			} else {
-				wait := (st.Now - j.Submit) / 3600
-				s = shares[i] - p.Opts.AgingPerHour*wait - p.Opts.PriorityBoost*float64(j.Priority)
-			}
-			if best < 0 || s < bestScore || (s == bestScore && j.Submit < st.TeamList[best].Queue[idx[best]].Submit) {
-				best = i
-				bestScore = s
-			}
+	return r
+}
+
+// peek is team i's next job that its quota allows, or nil.
+func (r *ranker) peek(i int) *model.Job {
+	ts := r.st.TeamList[i]
+	for r.idx[i] < len(ts.Queue) {
+		j := ts.Queue[r.idx[i]]
+		if !r.p.quotaBlocked(ts, j) {
+			return j
 		}
-		if blocked {
-			continue // rank again without the blocked job
-		}
-		if best < 0 {
+		if !r.p.Opts.SkipBlocked || r.idx[i] >= r.p.Opts.Window {
+			r.idx[i] = len(ts.Queue) // order holds inside a team: its later jobs wait too
 			break
 		}
-		ts := st.TeamList[best]
-		out = append(out, candidate{job: ts.Queue[idx[best]], team: ts, score: bestScore})
-		idx[best]++
+		r.idx[i]++
 	}
-	return out
+	return nil
+}
+
+func (r *ranker) next() (candidate, bool) {
+	var best candidate
+	at := -1
+	for i, ts := range r.st.TeamList {
+		j := r.peek(i)
+		if j == nil {
+			continue
+		}
+		score := j.Submit
+		if r.p.Opts.Order != "fifo" {
+			wait := (r.st.Now - j.Submit) / 3600
+			score = r.shares[i] - r.p.Opts.AgingPerHour*wait - r.p.Opts.PriorityBoost*float64(j.Priority)
+		}
+		if at < 0 || score < best.score || (score == best.score && j.Submit < best.job.Submit) {
+			at, best = i, candidate{job: j, team: ts, score: score}
+		}
+	}
+	if at < 0 {
+		return best, false
+	}
+	r.idx[at]++
+	return best, true
 }
 
 // quotaBlocked says the team may not take this job's GPUs now.
@@ -183,42 +184,41 @@ func (p *Policy) Round(st *sim.State) {
 }
 
 func (p *Policy) pass(st *sim.State) bool {
-	cands := p.order(st)
-	if len(cands) == 0 {
+	if st.Queued() == 0 {
 		return false
 	}
-	if p.Opts.SkipBlocked {
-		for i := range cands {
-			if slots, ok := p.place(st, cands[i].job); ok {
-				st.Start(cands[i].job, slots)
-				return true
-			}
-		}
+	r := p.rank(st)
+	head, ok := r.next()
+	if !ok {
 		return false
 	}
-	head := &cands[0]
 	if slots, ok := p.place(st, head.job); ok {
 		st.Start(head.job, slots)
 		return true
 	}
-	if p.Opts.Preempt && p.preemptFor(st, head) {
+	if p.Opts.Preempt && p.preemptFor(st, &head) {
 		return true
 	}
-	if len(cands) == 1 || st.FreeGPUs == 0 {
+	if st.FreeGPUs == 0 || !p.Opts.Backfill && !p.Opts.SkipBlocked {
 		return false
 	}
 	var res *reservation
-	for i := range cands[1:] {
-		c := &cands[i+1]
+	for n := 1; n < p.Opts.Window; n++ {
+		c, ok := r.next()
+		if !ok {
+			return false
+		}
 		if st.FreeFor(c.job) < c.job.GPUs {
 			continue
 		}
-		if res == nil {
-			r := p.reservation(st, head.job)
-			res = &r
-		}
-		if !p.backfillOK(st, *res, head.job, c.job) {
-			continue
+		if p.Opts.Backfill {
+			if res == nil {
+				v := p.reservation(st, head.job)
+				res = &v
+			}
+			if !p.backfillOK(st, *res, head.job, c.job) {
+				continue
+			}
 		}
 		if slots, ok := p.place(st, c.job); ok {
 			st.Start(c.job, slots)
