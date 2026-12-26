@@ -55,6 +55,13 @@ for load in 80 95; do
   done
 done
 
+# Node failures: a mean of 1,000 or 200 hours between failures of one node,
+# four hours to repair.
+for mtbf in 1000h 200h; do
+  philly "philly-load80-failures-$mtbf" --load 0.8 --scheduler fifo,drf-topo-backfill,fair --node-mtbf "$mtbf"
+  philly "philly-load80-failures-$mtbf-checkpoints" --load 0.8 --scheduler fifo,drf-topo-backfill,fair --node-mtbf "$mtbf" "${hourly[@]}"
+done
+
 # Idle GPUs: detect only, reclaim from teams over quota, reclaim from anyone.
 for policy in none over-quota backlog; do
   philly "philly-load95-idle-$policy" --load 0.95 --scheduler drf-topo-backfill --idle --reclaim "$policy"
