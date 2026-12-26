@@ -1,21 +1,10 @@
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.env
-*.egg-info/
-dist/
-build/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-node_modules/
-*.log
-results/raw/
+# raw trace downloads live outside git; derived compact traces are in traces/
 data/
-models/
-*.pt
-*.safetensors
-*.gguf
+results/raw/
+*.log
 .DS_Store
 Thumbs.db
+# build output
+/gpusched
+/gpusched.exe
+/bin/
