@@ -17,7 +17,7 @@ kubectl -n kube-system rollout status deploy/kwok-controller --timeout 120s
 kubectl apply -f "https://github.com/kubernetes-sigs/kwok/releases/download/$KWOK/stage-fast.yaml"
 kubectl apply -f gen/namespaces.yaml
 kubectl create -f gen/nodes.yaml >/dev/null
-kubectl wait --for=condition=Ready node --all --timeout 180s >/dev/null
+kubectl wait --for=condition=Ready node --all --timeout 900s >/dev/null
 
 case $mode in
 default)
