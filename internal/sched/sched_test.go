@@ -387,3 +387,15 @@ func (e *estimates) Round(st *sim.State) {
 	}
 	e.Scheduler.Round(st)
 }
+
+// The same jobs as TestBackfillNeverDelaysTheReservedJob without the
+// reservation: "long" takes a GPU that big needs and pushes it to minute 32.
+func TestWithoutAReservationALargeJobIsPassed(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 4, Weight: 1})
+	m, r := run(t, c, "drf-topo", func(o *sched.Options, _ *sim.Options) { o.SkipBlocked = true },
+		job("first", "a", 0, 2, 10), job("big", "a", 1, 4, 10), job("long", "a", 2, 1, 30), job("short", "a", 3, 1, 5))
+	r.want(t, map[string]float64{"first": 0, "long": 2, "short": 3, "big": 32})
+	if m.LargeJobs != 0 {
+		t.Errorf("large jobs = %d; none is bigger than the node", m.LargeJobs)
+	}
+}
