@@ -37,12 +37,15 @@ func runSimulate(args []string) error {
 	spread := fs.Float64("spread-penalty", 0, "extra run time for a one-node job split over nodes (0.2 = 20% longer)")
 	ckpt := fs.Duration("checkpoint", 0, "jobs write a checkpoint after this much work, and a stopped job resumes from it (0 = it starts again)")
 	restart := fs.Duration("restart-cost", 0, "time a resumed job holds its GPUs before it makes progress")
-	victims := fs.String("victims", "youngest", "which jobs preemption stops first: youngest, cheapest (least work since a checkpoint)")
-	payback := fs.Float64("payback", 0, "preempt only when it wastes at most this many GPU-hours per GPU-hour the waiting job gains (0 = no limit)")
+	victims := fs.String("victims", "", "which jobs preemption stops first: youngest, cheapest (least work since a checkpoint); default: the preset's")
+	maxLoss := fs.Duration("max-loss", 0, "never stop a job that would waste more than this per GPU (0 = no limit)")
 	seed := fs.Int64("seed", 1, "random seed for estimate errors")
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
 	window := fs.Int("window", 0, "how many queued jobs to look at past a blocked one (0 = the preset)")
+	reserveAfter := fs.Duration("reserve-after", 0, "how long a blocked job waits before later jobs may no longer delay it")
+	placeWait := fs.Duration("placement-wait", 0, "longest a one-node job is held back when only a split placement is free")
+	placeShare := fs.Float64("placement-wait-share", 0.2, "and never longer than this share of its estimated duration")
 	noReserve := fs.Bool("no-reservation", false, "let any job that fits pass a blocked one, instead of keeping a place for it")
 	cpuProfile := fs.String("cpuprofile", "", "write a CPU profile here")
 	quiet := fs.Bool("quiet", false, "print only the summary table")
@@ -97,7 +100,7 @@ func runSimulate(args []string) error {
 	opts.SpreadPenalty = *spread
 	opts.CheckpointEvery = ckpt.Seconds()
 	opts.RestartCost = restart.Seconds()
-	if *victims != "youngest" && *victims != "cheapest" {
+	if *victims != "" && *victims != "youngest" && *victims != "cheapest" {
 		return fmt.Errorf("--victims must be youngest or cheapest, not %q", *victims)
 	}
 	if *idle && !t.HasIdle() {
@@ -116,9 +119,23 @@ func runSimulate(args []string) error {
 		if err != nil {
 			return err
 		}
-		po.AgingPerHour = *aging
-		po.CheapVictims = *victims == "cheapest"
-		po.Payback = *payback
+		// Flags change a preset only when given.
+		fs.Visit(func(f *flag.Flag) {
+			switch f.Name {
+			case "aging":
+				po.AgingPerHour = *aging
+			case "victims":
+				po.CheapVictims = *victims == "cheapest"
+			case "max-loss":
+				po.MaxLoss = maxLoss.Seconds()
+			case "reserve-after":
+				po.ReserveAfter = reserveAfter.Seconds()
+			case "placement-wait":
+				if po.Topology {
+					po.PlacementWait, po.PlacementWaitShare = placeWait.Seconds(), *placeShare
+				}
+			}
+		})
 		if *window > 0 {
 			po.Window = *window
 		}

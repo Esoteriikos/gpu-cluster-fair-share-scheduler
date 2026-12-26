@@ -1,6 +1,6 @@
 // Command gpusched replays GPU cluster traces through several scheduling
 // policies and reports queue wait, fairness, starvation, utilisation and
-// fragmentation. See PLAN.md for the design.
+// fragmentation. docs/writeup.md explains the design.
 package main
 
 import (

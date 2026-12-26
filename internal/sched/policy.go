@@ -1,6 +1,6 @@
 // Package sched implements the scheduling policies compared in this project.
 // One Policy type is configured by Options; the named presets in Presets
-// are the five schedulers PLAN.md describes.
+// are the schedulers the results compare.
 package sched
 
 import (
@@ -31,6 +31,15 @@ type Options struct {
 	// Backfill lets jobs behind a blocked head start when they finish
 	// before the head's reservation or leave it enough GPUs.
 	Backfill bool `json:"backfill"`
+	// ReserveAfter is how many seconds a blocked job waits before the
+	// scheduler keeps a place for it. Until then later jobs may pass it.
+	ReserveAfter float64 `json:"reserve_after_s"`
+	// PlacementWait is the longest, in seconds, that a job which fits on one
+	// node is held back when only a split placement is free.
+	// PlacementWaitShare also limits it to a share of the job's estimate, so
+	// a short job never waits longer than the split would have cost it.
+	PlacementWait      float64 `json:"placement_wait_s"`
+	PlacementWaitShare float64 `json:"placement_wait_share"`
 	// Preempt lets a team below its quota take GPUs from teams above theirs.
 	Preempt bool `json:"preempt"`
 
@@ -50,19 +59,24 @@ type Options struct {
 	// CheapVictims stops the jobs that lose least since their last
 	// checkpoint, instead of the youngest.
 	CheapVictims bool `json:"cheap_victims"`
-	// Payback allows a preemption only when it wastes at most this many
-	// GPU-hours for each GPU-hour the waiting job gains by starting now
-	// rather than at its reservation. Zero means no such limit.
-	Payback float64 `json:"payback"`
+	// MaxLoss protects a job that would waste more than this many seconds
+	// per GPU if it were stopped now. Zero means no such limit.
+	MaxLoss float64 `json:"max_loss_s"`
 }
 
-// Presets are the schedulers compared in PLAN.md.
+// Presets are the schedulers the results compare, each adding one piece.
 var Presets = []Options{
 	{Name: "fifo", Order: "fifo", HardQuota: true, SkipBlocked: true},
 	{Name: "drf", Order: "drf"},
 	{Name: "drf-topo", Order: "drf", Topology: true},
 	{Name: "drf-topo-backfill", Order: "drf", Topology: true, Backfill: true},
 	{Name: "drf-topo-backfill-preempt", Order: "drf", Topology: true, Backfill: true, Preempt: true},
+	// Everything together, with a limit on what each rule may cost: a place
+	// is kept only for jobs that have waited half a day, a split placement is
+	// refused for at most four hours or a fifth of the run, and no job is
+	// stopped if that wastes more than an hour of its work.
+	{Name: "fair", Order: "drf", Topology: true, Backfill: true, Preempt: true,
+		ReserveAfter: 12 * 3600, PlacementWait: 4 * 3600, PlacementWaitShare: 0.2, CheapVictims: true, MaxLoss: 3600},
 }
 
 // PresetNames lists the preset names in order.
@@ -77,7 +91,7 @@ func PresetNames() []string {
 // Preset returns a named preset with defaults filled in.
 func Preset(name string) (Options, error) {
 	for _, p := range Presets {
-		if p.Name == name || (name == "full" && p.Preempt) {
+		if p.Name == name {
 			return withDefaults(p), nil
 		}
 	}
@@ -96,10 +110,12 @@ func withDefaults(o Options) Options {
 // Policy is a Scheduler built from Options.
 type Policy struct {
 	Opts Options
+	// splitSince is when each held job was first offered only a split.
+	splitSince map[string]float64
 }
 
 // New builds a policy from options, normally a Preset with changes.
-func New(o Options) *Policy { return &Policy{Opts: o} }
+func New(o Options) *Policy { return &Policy{Opts: o, splitSince: map[string]float64{}} }
 
 // Name implements sim.Scheduler.
 func (p *Policy) Name() string { return p.Opts.Name }
@@ -195,44 +211,59 @@ func (p *Policy) pass(st *sim.State) bool {
 		return false
 	}
 	r := p.rank(st)
-	head, ok := r.next()
-	if !ok {
-		return false
-	}
-	if slots, ok := p.place(st, head.job); ok {
-		st.Start(head.job, slots)
-		return true
-	}
-	if p.Opts.Preempt && p.preemptFor(st, &head) {
-		return true
-	}
-	if st.FreeGPUs == 0 || !p.Opts.Backfill && !p.Opts.SkipBlocked {
-		return false
-	}
+	var reserved *model.Job // the blocked job that later ones may not delay
 	var res *reservation
-	for n := 1; n < p.Opts.Window; n++ {
+	for n := 0; n < p.Opts.Window; n++ {
 		c, ok := r.next()
 		if !ok {
 			return false
 		}
-		if st.FreeFor(c.job) < c.job.GPUs {
-			continue
-		}
-		if p.Opts.Backfill {
-			if res == nil {
-				v := p.reservation(st, head.job)
-				res = &v
+		held := false
+		if st.FreeFor(c.job) >= c.job.GPUs {
+			if reserved != nil {
+				if res == nil {
+					v := p.reservation(st, reserved)
+					res = &v
+				}
+				if !p.backfillOK(st, *res, reserved, c.job) {
+					continue
+				}
 			}
-			if !p.backfillOK(st, *res, head.job, c.job) {
-				continue
+			if slots, ok := p.place(st, c.job); ok {
+				if held = p.holdForPlacement(st, c.job, slots); !held {
+					delete(p.splitSince, c.job.ID)
+					st.Start(c.job, slots)
+					return true
+				}
 			}
 		}
-		if slots, ok := p.place(st, c.job); ok {
-			st.Start(c.job, slots)
+		if n == 0 && !held && p.Opts.Preempt && p.preemptFor(st, &c) {
 			return true
+		}
+		if st.FreeGPUs == 0 || !p.Opts.Backfill && !p.Opts.SkipBlocked {
+			return false
+		}
+		// A held job could start now, so it needs no place kept.
+		if p.Opts.Backfill && reserved == nil && !held && st.Now-c.job.Submit >= p.Opts.ReserveAfter {
+			reserved = c.job
 		}
 	}
 	return false
+}
+
+// holdForPlacement says whether to leave a job queued because the free GPUs
+// would split it over nodes and it has not yet waited long enough for better.
+func (p *Policy) holdForPlacement(st *sim.State, j *model.Job, slots []sim.Slot) bool {
+	limit := min(p.Opts.PlacementWait, p.Opts.PlacementWaitShare*j.Estimate)
+	if limit <= 0 || !st.Splits(j, slots) {
+		return false
+	}
+	since, ok := p.splitSince[j.ID]
+	if !ok {
+		since = st.Now
+		p.splitSince[j.ID] = since
+	}
+	return st.Now-since < limit
 }
 
 // reservation is the earliest time the blocked head job is expected to have
@@ -345,7 +376,11 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 			st.Now-r.Start < p.Opts.MinRuntime || r.Job.Preemptions() >= p.Opts.MaxPreemptions {
 			continue
 		}
-		victims = append(victims, victim{r, st.StopCost(r)})
+		cost := st.StopCost(r)
+		if p.Opts.MaxLoss > 0 && cost > p.Opts.MaxLoss {
+			continue
+		}
+		victims = append(victims, victim{r, cost})
 	}
 	sort.Slice(victims, func(a, b int) bool {
 		x, y := victims[a], victims[b]
@@ -392,16 +427,6 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 			kept = append(kept, v)
 		}
 		chosen = kept
-	}
-	if p.Opts.Payback > 0 {
-		waste := 0.0
-		for _, v := range chosen {
-			waste += v.cost * float64(v.Job.GPUs)
-		}
-		res := p.reservation(st, j)
-		if res.ok && waste > p.Opts.Payback*(res.at-st.Now)*float64(j.GPUs) {
-			return false
-		}
 	}
 	for _, v := range chosen {
 		st.Preempt(v.Running)

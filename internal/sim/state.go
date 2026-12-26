@@ -138,6 +138,7 @@ type State struct {
 	Opts       Options
 
 	maxNodeGPUs     int
+	maxNodeByType   map[string]int
 	totalGPUs       int
 	partialFree     int // free GPUs on nodes that are partly used
 	detector        *dcgm.Detector
@@ -156,7 +157,7 @@ type State struct {
 
 func newState(c *model.Cluster, opts Options) *State {
 	st := &State{
-		Cluster: c, FreeByType: map[string]int{}, CapByType: map[string]int{},
+		Cluster: c, FreeByType: map[string]int{}, CapByType: map[string]int{}, maxNodeByType: map[string]int{},
 		Teams: map[string]*TeamState{}, Running: map[string]*Running{},
 		Cap: c.Capacity(), Opts: opts, started: map[string]bool{}, progress: map[string]float64{},
 		detector: &dcgm.Detector{Window: opts.Idle.Window, Threshold: opts.Idle.Threshold, Interval: opts.Idle.Interval},
@@ -172,6 +173,7 @@ func newState(c *model.Cluster, opts Options) *State {
 		st.totalGPUs += n.GPUs
 		st.FreeByType[n.GPUType] += n.GPUs
 		st.CapByType[n.GPUType] += n.GPUs
+		st.maxNodeByType[n.GPUType] = max(st.maxNodeByType[n.GPUType], n.GPUs)
 		if n.GPUs > st.maxNodeGPUs {
 			st.maxNodeGPUs = n.GPUs
 		}
@@ -304,6 +306,21 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	return r
 }
 
+// Splits says whether slots put a job on several nodes although one node of
+// that GPU type could hold it.
+func (st *State) Splits(j *model.Job, slots []Slot) bool {
+	first := slots[0].Node
+	if j.GPUs > st.maxNodeByType[st.Nodes[first].Node.GPUType] {
+		return false
+	}
+	for _, s := range slots {
+		if s.Node != first {
+			return true
+		}
+	}
+	return false
+}
+
 // recordPlacement counts placements worse than the hardware allows and
 // applies the spread penalty to them.
 func (st *State) recordPlacement(r *Running) {
@@ -319,7 +336,7 @@ func (st *State) recordPlacement(r *Running) {
 			widest = max(widest, len(d))
 		}
 	}
-	if r.Nodes > 1 && r.Job.GPUs <= st.maxNodeGPUs {
+	if st.Splits(r.Job, r.Slots) {
 		st.Metrics.SplitJobs++
 		r.Slow = 1 + st.Opts.SpreadPenalty
 	} else if r.Nodes == 1 && len(domains) > 1 && r.Job.GPUs <= widest {
