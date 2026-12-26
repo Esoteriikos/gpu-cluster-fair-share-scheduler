@@ -1,0 +1,1 @@
+{"all_bound_s":24.16901863,"bound":5000,"bound_p50_s":13.059045193,"gang":1,"gpus_per_pod":1,"mode":"upstream","nodes":1000,"pods":5000,"pods_per_s":206.8764179689823,"submit_s":8.015811427}

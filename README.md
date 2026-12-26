@@ -10,14 +10,19 @@ Measured by replaying public traces of real clusters:
 - **Short queues.** On Microsoft's Philly trace at 80% demand (1,962 GPUs, 80,436
   jobs), 95% of jobs start within 29 min. With a fixed quota per team it is
   35.2 h.
+- **Ahead on Kubernetes too.** On a kind cluster replaying one day of Philly (1,720 jobs,
+  356 GPUs), 95% of jobs start within 12.4 h. With Kueue v0.21.2 it is 17.7 h in the
+  better of two runs, with the default scheduler and quotas 33.5 h.
 - **Large jobs get their turn.** On the Alibaba PAI trace (6,742 GPUs, 148,286 jobs)
   the longest wait of a job bigger than one node drops from 154 hours to 18.
 - **Idle GPUs go back to work.** On Philly at 95% demand (1,650 GPUs), finding and
   reclaiming idle GPUs recovers 138,836 GPU-hours in seven weeks.
+- **Fast.** On 3,000 nodes it binds 252 pods a second.
 - **Nodes can fail.** On Philly at 80% demand with 2,502 node failures in seven
   weeks and hourly checkpoints, 95% of jobs still start within 55 min.
 
-A policy change can be tried on two months of real jobs in under a minute.
+It runs as a Kubernetes scheduler plugin. The replays use the same policy code, so a
+change can be tried on seven weeks of real jobs in under a minute.
 
 ## Quickstart
 
@@ -34,6 +39,28 @@ go run ./cmd/gpusched simulate --quiet \
 It replays 80,436 jobs through every policy and prints one row for each: queue
 wait, fairness, starvation, GPUs in use and work lost. Add `--scheduler fair` for
 one policy, or leave out `--quiet` for the wait of each team.
+
+### On Kubernetes
+
+The same policy runs as a scheduler plugin, next to the cluster's own scheduler. A pod
+chooses it by name:
+
+```yaml
+metadata:
+  labels: {gpusched/job: train}
+  annotations: {gpusched/pods: "2", gpusched/estimate: 12h}
+spec:
+  schedulerName: gpusched
+```
+
+[docs/kubernetes.md](docs/kubernetes.md) shows how to install it. To try it on a kind
+cluster with Docker, kind, kubectl and Go, about six minutes:
+
+```bash
+k8s/scripts/e2e.sh
+```
+
+### Idle GPUs
 
 To find GPUs on a live cluster that a pod holds but does not use, point `idle` at the
 nodes' [DCGM exporters](https://github.com/NVIDIA/dcgm-exporter):
@@ -70,6 +97,31 @@ period. Philly had 2,490 GPUs; nodes are removed until demand is 80% or 95% of t
 | Quotas, submission order | 91 min | 154.2 h | 730 | 56.0% |
 | This scheduler (`fair`) | 55 min | 18.2 h | 452 | 56.5% |
 
+**On Kubernetes: 1,720 jobs of one day of Philly (day 64) on 356 GPUs in 79 nodes**
+(`results/kind/`)
+
+| Scheduler | Wait p50 | Wait p95 | Mean wait | GPUs held |
+|---|--:|--:|--:|--:|
+| Default scheduler, `ResourceQuota` per team | 7.5 h | 33.5 h | 11.4 h | 66.9% |
+| Kueue v0.21.2, fair sharing, reclaim, topology-aware | 9 min | 17.7 h | 5.6 h | 78.8% |
+| This scheduler (`fair`) | 1 min | 12.4 h | 2.9 h | 89.0% |
+
+Kubernetes v1.35.8, kind v0.33.0, GitHub Actions `ubuntu-latest` (4 vCPU), KWOK nodes, the
+trace played 120 times faster than it was recorded. Kueue and the plugin also ran at half
+that speed; for Kueue, the row is the better of the two runs. The plugin is given each
+job's run time, which Kueue does not use to order jobs. Command: `gh workflow run
+kind.yml`, or the four commands at the end of [docs/kubernetes.md](docs/kubernetes.md).
+
+**Speed: a burst of one-GPU pods** (`results/load/`, `gh workflow run load.yml`)
+
+| Nodes | Pods | Pods per job | Without the plugin | With it |
+|--:|--:|--:|--:|--:|
+| 1,000 | 4,000 | 4 | 161 pods/s | 230 pods/s |
+| 1,000 | 5,000 | 1 | 207 pods/s | 371 pods/s |
+| 3,000 | 10,000 | 1 | 98 pods/s | 252 pods/s |
+
+Same scheduler binary, client limits and hardware in both columns.
+
 **What single pieces add**
 
 | Piece | Workload | Measure | Without | With |
@@ -80,7 +132,8 @@ period. Philly had 2,490 GPUs; nodes are removed until demand is 80% or 95% of t
 | Reserving only after 12 hours | PAI, 6,742 GPUs | Wait p95 | 2.4 h | 32 min |
 
 [docs/writeup.md](docs/writeup.md) has every policy, every table and how the replays are set
-up.
+up. [docs/gpu-runbook.md](docs/gpu-runbook.md) lists the commands for a
+machine or cluster with GPUs.
 
 ## Design
 

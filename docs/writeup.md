@@ -249,6 +249,77 @@ four hours. All policies meet the same failures.
 | 200 h, hourly, `fifo` | 64 min | 36.5 h | 2,502 | 3,134 | 72.9% | 11,066 |
 | 200 h, hourly, `fair` | 0 min | 55 min | 2,502 | 2,806 | 74.6% | 6,252 |
 
+### On Kubernetes
+
+1,720 jobs of one day of Philly (day 64) on 356 GPUs in 79 nodes. The pods, the API server
+and the schedulers are real; the nodes are KWOK nodes, which accept pods without running
+containers. A driver submits each job as pods at its time and ends it when it has run long
+enough. Kubernetes v1.35.8, kind v0.33.0, GitHub Actions `ubuntu-latest` (4 vCPU), 120
+times faster than recorded.
+
+| Scheduler | Wait p50 | Wait p95 | Mean wait | GPUs held | Longest large-job wait | Preempted | GPU-hours lost |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Default scheduler, `ResourceQuota` per team | 7.5 h | 33.5 h | 11.4 h | 66.9% | 35.6 h | 0 | 0 |
+| Kueue v0.21.2, fair sharing, reclaim, topology-aware | 9 min | 17.7 h | 5.6 h | 78.8% | 47.7 h | 11 | 131 |
+| This scheduler (`fair`) | 1 min | 12.4 h | 2.9 h | 89.0% | 21.1 h | 98 | 38 |
+
+Kueue has each team's quota as `nominalQuota` in one cohort, borrowing without limit,
+fair sharing, `reclaimWithinCohort: Any` and topology-aware placement. The plugin is given
+each job's run time, exactly; Kueue does not use run times to order jobs.
+
+Playing the trace faster makes every second a scheduler needs look longer, so the same day
+was also played at half that speed:
+
+| | Wait p50 | Wait p95 | Mean wait | GPUs held |
+|---|--:|--:|--:|--:|
+| Kueue, 120x | 9 min | 17.7 h | 5.6 h | 78.8% |
+| Kueue, 60x | 7 min | 25.7 h | 7.1 h | 78.9% |
+| Plugin, 120x | 1 min | 12.4 h | 2.9 h | 89.0% |
+| Plugin, 60x | 1 min | 12.4 h | 3.0 h | 89.0% |
+
+**Does the simulator predict the real scheduler?** It ran the same jobs on the same nodes:
+
+| Scheduler | Wait p50 | Wait p95 | Mean wait | GPUs held | Longest large-job wait | Preempted | GPU-hours lost |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Default scheduler, measured | 7.5 h | 33.5 h | 11.4 h | 66.9% | 35.6 h | 0 | 0 |
+| `fifo` in the simulator | 7.3 h | 34.1 h | 11.4 h | 66.9% | 35.6 h | 0 | 0 |
+| Plugin, measured | 1 min | 12.4 h | 2.9 h | 89.0% | 21.1 h | 98 | 38 |
+| `fair` in the simulator | 1 min | 12.4 h | 2.8 h | 89.0% | 19.8 h | 86 | 34 |
+
+### Load
+
+A burst of one-GPU pods on empty KWOK nodes, from the first submission until all are
+bound. Both columns use the same binary, client limits (500 requests a second) and
+hardware.
+
+| Nodes | Pods | Pods per job | Without the plugin | With it |
+|--:|--:|--:|--:|--:|
+| 1,000 | 4,000 | 4 | 161 pods/s | 230 pods/s |
+| 1,000 | 5,000 | 1 | 207 pods/s | 371 pods/s |
+| 3,000 | 10,000 | 1 | 98 pods/s | 252 pods/s |
+
+The plugin has already chosen the node, so the scheduler checks one node per pod instead
+of scoring many.
+
+One planning round over 5,000 nodes, 20,000 running and 2,000 waiting pods takes 104 ms
+(`go test -bench Round ./plugin`, `results/load/round.txt`). It runs after every change,
+at most every 20 ms.
+
+The Philly trace ten times over, 804,360 jobs on 19,552 GPUs at 80% demand, takes `fair`
+21 minutes to replay in 1.5 GB of memory; p95 wait is 27 minutes
+(`results/load/philly-load80-x10.json`).
+
+### Failures on a running cluster
+
+`k8s/scripts/e2e.sh`, on a kind cluster with four workers and real kubelets, in CI on every
+change:
+
+- A scheduler that is killed while jobs run and wait: running pods stay, waiting jobs
+  start under the new one.
+- A worker that dies under a two-pod job: Kubernetes gave the pod up after 44 seconds,
+  and its replacement ran on another node 0.9 seconds after it was created. The other pod
+  kept running.
+
 ## What the numbers say
 
 - **Hard quotas cause most of the waiting on Philly.** Borrowing alone takes p95 from
