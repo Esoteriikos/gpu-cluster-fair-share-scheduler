@@ -24,6 +24,24 @@ Measured by replaying public traces of real clusters:
 It runs as a Kubernetes scheduler plugin. The replays use the same policy code, so a
 change can be tried on seven weeks of real jobs in under a minute.
 
+## See it
+
+![A recording of the replay page. On the left, under quotas, roughly 150 to 570 jobs wait while GPUs are free. On the right, at the same moments, this scheduler has none waiting. At the end one job is opened: it waited 13.2 hours on the left and started at once on the right.](docs/replay.gif)
+
+*Simulator replay of Microsoft's Philly trace at 80% demand on 1,962 GPUs: trace day 62,
+midnight to midnight, quotas on the left and this scheduler on the right. Of the 49 days
+replayed, it is the one with the median difference in jobs waiting. The job opened at the
+end has the median wait of the 794 that had to wait under quotas that day.*
+
+```bash
+go run ./cmd/gpusched ui
+```
+
+Open <http://127.0.0.1:8080/#t=1728000> for the same day. Look at the number of jobs waiting
+on each side, and at the free GPUs (small dots) next to a long queue on the left. The page
+is optional and part of the binary; `--trace`, `--cluster` and `--scheduler` choose what it
+compares.
+
 ## Quickstart
 
 Needs Go 1.25 or later. The traces are in the repository.

@@ -637,7 +637,7 @@ async function main() {
   $('about').textContent = `Simulator replay of ${a.trace}: ${num(meta.jobs)} jobs that arrived over ${days} days from day ${a.fromDay}, on ${num(meta.gpus)} GPUs in ${num(meta.nodes.length)} nodes${a.load ? `, demand ${Math.round(a.load * 100)}% of capacity` : ''}.`;
   document.title = `${a.trace}: GPU scheduler replay`;
   $('main').hidden = false;
-  $('time').min = Math.floor(meta.from);
+  $('time').min = Math.floor(meta.from / 60) * 60; // so that its steps are whole minutes
   $('time').max = Math.ceil(meta.to);
   for (const i of meta.order) $('team').append(make('option', { value: String(i), textContent: meta.teams[i].name }));
   colours();
