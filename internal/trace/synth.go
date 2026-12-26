@@ -36,7 +36,7 @@ func DefaultSynth() SynthOptions {
 		Seed: 1, Teams: 4, Jobs: 2000, MeanInterarrival: 120,
 		Burst: true, BurstGap: 6 * 3600, BurstSize: 40, BurstWidth: 600,
 		DurMedian: 1800, DurSigma: 1.2,
-		GPUWeights: []float64{0.45, 0.2, 0.15, 0.15, 0.04, 0.01},
+		GPUWeights:       []float64{0.45, 0.2, 0.15, 0.15, 0.04, 0.01},
 		HighPriorityFrac: 0.1,
 	}
 }
