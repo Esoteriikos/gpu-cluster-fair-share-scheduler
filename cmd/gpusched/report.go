@@ -46,12 +46,19 @@ func writeReport(w io.Writer, name string, rs []*sim.Metrics) {
 	}
 	fmt.Fprintf(w, "### %s\n\n%d jobs, %d GPUs.\n\n", name, rs[0].Jobs, rs[0].GPUs)
 	idle := rs[0].Settings.Idle.Enabled
+	fails := rs[0].NodeFailures > 0
 	fmt.Fprint(w, "| Scheduler | Wait p50 | Wait p95 | Large-job wait p95 | Large-job wait max | Delay p95 | Starved | Share spread | GPUs held | Useful | Split jobs | Preempted | GPU-hours lost |")
 	if idle {
 		fmt.Fprint(w, " Idle GPU-hours | Reclaims (false) | Recovered |")
 	}
+	if fails {
+		fmt.Fprint(w, " Node failures | Runs hit | Lost to failures |")
+	}
 	fmt.Fprint(w, "\n|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|")
 	if idle {
+		fmt.Fprint(w, "--:|--:|--:|")
+	}
+	if fails {
 		fmt.Fprint(w, "--:|--:|--:|")
 	}
 	fmt.Fprintln(w)
@@ -61,6 +68,9 @@ func writeReport(w io.Writer, name string, rs []*sim.Metrics) {
 			m.UtilAllocated*100, m.UtilUseful*100, m.SplitJobs, m.Preemptions, m.LostGPUHours)
 		if idle {
 			fmt.Fprintf(w, " %.0f | %d (%d) | %.0f |", m.IdleGPUHours, m.Reclaims, m.FalseReclaims, m.RecoveredGPUHours)
+		}
+		if fails {
+			fmt.Fprintf(w, " %d | %d | %.0f |", m.NodeFailures, m.FailedRuns, m.FailureLostGPUHours)
 		}
 		fmt.Fprintln(w)
 	}

@@ -23,6 +23,8 @@ type NodeState struct {
 	Node      *model.Node
 	Free      []bool
 	FreeCount int
+	// Down means the node failed and is not repaired: none of its GPUs are free.
+	Down bool
 }
 
 // partial is the node's free GPUs if it is partly used, else zero.
@@ -140,6 +142,7 @@ type State struct {
 	maxNodeGPUs     int
 	maxNodeByType   map[string]int
 	totalGPUs       int
+	downGPUs        int // GPUs on failed nodes
 	partialFree     int // free GPUs on nodes that are partly used
 	detector        *dcgm.Detector
 	lastIdleSample  float64
@@ -371,18 +374,24 @@ func (st *State) release(r *Running) {
 
 // Preempt stops a running job and queues it again from its last checkpoint.
 func (st *State) Preempt(r *Running) {
+	st.interrupt(r)
+	r.Team.Preempted++
+	r.Job.AddPreemption()
+	st.Metrics.Preemptions++
+	st.Enqueue(r.Job)
+}
+
+// interrupt takes a job off its GPUs, sets it back to its last checkpoint and
+// returns the GPU-seconds that wasted.
+func (st *State) interrupt(r *Running) float64 {
 	held := (st.Now - r.Start) * float64(r.Job.GPUs)
 	at := st.checkpoint(r)
 	lost := held - (at-r.From)*r.Slow*float64(r.Job.GPUs)
 	st.progress[r.Job.ID] = at
 	st.release(r)
-	ts := st.TeamOf(r.Job)
-	ts.Preempted++
-	ts.GPUSeconds += held
-	r.Job.AddPreemption()
-	st.Metrics.Preemptions++
+	r.Team.GPUSeconds += held
 	st.lose(lost)
-	st.Enqueue(r.Job)
+	return lost
 }
 
 // lose records GPU-seconds that were held without getting a job further.
