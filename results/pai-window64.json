@@ -28,11 +28,14 @@
     "util_busy": 0.563584466568864,
     "fragmentation_free_on_partial_nodes": 0.06020339802060577,
     "placements": 148286,
-    "split_jobs": 11356,
+    "split_jobs": 5393,
     "cross_domain_jobs": 286,
     "cross_rack_jobs": 8362,
     "preemptions": 0,
     "lost_gpu_hours": 0,
+    "node_failures": 0,
+    "failed_runs": 0,
+    "failure_lost_gpu_hours": 0,
     "idle_reclaims": 0,
     "idle_false_reclaims": 0,
     "idle_recovered_gpu_hours": 0,
@@ -282,6 +285,8 @@
       "estimate_sigma": 0,
       "seed": 1,
       "spread_penalty": 0,
+      "checkpoint_every_s": 0,
+      "restart_cost_s": 0,
       "idle": {
         "enabled": false,
         "reclaim": "over-quota",
@@ -291,7 +296,9 @@
         "grace_s": 600,
         "active_util": 80,
         "idle_util": 0
-      }
+      },
+      "node_mtbf_s": 0,
+      "node_repair_s": 14400
     }
   }
 ]

@@ -1,6 +1,6 @@
 # raw trace downloads live outside git; derived compact traces are in traces/
-data/
-results/raw/
+/data/
+/results/raw/
 *.log
 .DS_Store
 Thumbs.db
@@ -8,3 +8,7 @@ Thumbs.db
 /gpusched
 /gpusched.exe
 /bin/
+# local notes and settings
+/PLAN.md
+/.tmp/
+.env
