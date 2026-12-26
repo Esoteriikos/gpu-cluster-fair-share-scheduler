@@ -5,6 +5,7 @@ package sim
 
 import (
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/dcgm"
@@ -56,6 +57,8 @@ type Running struct {
 	End   float64
 	From  float64
 	Slow  float64
+	// Setup is the time spent loading a checkpoint before work goes on.
+	Setup float64
 	Nodes int
 	Team  *TeamState
 	// GPUType is the type of the node the job runs on.
@@ -65,7 +68,30 @@ type Running struct {
 	flaggedIdle bool
 }
 
-func (r *Running) offset(now float64) float64 { return r.From + (now-r.Start)/r.Slow }
+func (r *Running) offset(now float64) float64 {
+	return r.From + max(0, now-r.Start-r.Setup)/r.Slow
+}
+
+// checkpoint is the offset the job would resume from if it stopped now.
+func (st *State) checkpoint(r *Running) float64 {
+	every := st.Opts.CheckpointEvery
+	if every <= 0 {
+		return r.From
+	}
+	return r.From + math.Floor((r.offset(st.Now)-r.From)/every)*every
+}
+
+// StopCost is the time each of the job's GPUs would have wasted if it were
+// stopped now: this run's setup, the work since the last checkpoint, and the
+// setup of the run that resumes it.
+func (st *State) StopCost(r *Running) float64 {
+	at := st.checkpoint(r)
+	cost := st.Now - r.Start - (at-r.From)*r.Slow
+	if at > 0 {
+		cost += st.Opts.RestartCost
+	}
+	return cost
+}
 
 // EstimatedEnd is when the scheduler expects the job to finish, from its
 // estimate. It never looks at the actual duration.
@@ -74,7 +100,7 @@ func (r *Running) EstimatedEnd() float64 {
 	if r.From > 0 {
 		left = r.Job.Estimate * (1 - r.From/r.Job.Duration)
 	}
-	return r.Start + left*r.Slow
+	return r.Start + r.Setup + left*r.Slow
 }
 
 // TeamState is a team's queue and usage.
@@ -260,7 +286,10 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	ts.Usage = ts.Usage.Add(j.Request(st.Cluster.Defaults))
 	r := &Running{Job: j, Slots: slots, Start: st.Now, From: st.progress[j.ID], Slow: 1, Nodes: len(nodes), Team: ts, GPUType: st.Nodes[slots[0].Node].Node.GPUType}
 	st.recordPlacement(r)
-	r.End = st.Now + (j.Duration-r.From)*r.Slow
+	if r.From > 0 {
+		r.Setup = st.Opts.RestartCost
+	}
+	r.End = st.Now + r.Setup + (j.Duration-r.From)*r.Slow
 	st.Running[j.ID] = r
 	if !st.started[j.ID] {
 		st.started[j.ID] = true
@@ -319,21 +348,28 @@ func (st *State) release(r *Running) {
 	r.dead = true
 }
 
-// Preempt stops a running job and queues it again. The work of this run is
-// lost: the job goes back to where the run began.
+// Preempt stops a running job and queues it again from its last checkpoint.
 func (st *State) Preempt(r *Running) {
 	held := (st.Now - r.Start) * float64(r.Job.GPUs)
+	at := st.checkpoint(r)
+	lost := held - (at-r.From)*r.Slow*float64(r.Job.GPUs)
+	st.progress[r.Job.ID] = at
 	st.release(r)
 	ts := st.TeamOf(r.Job)
 	ts.Preempted++
 	ts.GPUSeconds += held
 	r.Job.AddPreemption()
 	st.Metrics.Preemptions++
-	st.Metrics.LostGPUHours += held / 3600
-	if st.Now <= st.Metrics.windowEnd {
-		st.Metrics.lostInWindow += held
-	}
+	st.lose(lost)
 	st.Enqueue(r.Job)
+}
+
+// lose records GPU-seconds that were held without getting a job further.
+func (st *State) lose(gpuSeconds float64) {
+	st.Metrics.LostGPUHours += gpuSeconds / 3600
+	if st.Now <= st.Metrics.windowEnd {
+		st.Metrics.lostInWindow += gpuSeconds
+	}
 }
 
 // Reclaim takes the GPUs of an idle job. The job keeps its progress and
@@ -348,6 +384,7 @@ func (st *State) Reclaim(r *Running) {
 	skipped := resume - off
 	st.release(r)
 	ts := st.TeamOf(r.Job)
+	st.lose(min(r.Setup, st.Now-r.Start) * float64(r.Job.GPUs))
 	ts.Reclaimed++
 	ts.GPUSeconds += (st.Now - r.Start) * float64(r.Job.GPUs)
 	st.Metrics.Reclaims++
@@ -366,6 +403,7 @@ func (st *State) Reclaim(r *Running) {
 
 func (st *State) complete(r *Running) {
 	st.release(r)
+	st.lose(r.Setup * float64(r.Job.GPUs))
 	st.TeamOf(r.Job).GPUSeconds += (st.Now - r.Start) * float64(r.Job.GPUs)
 	st.finishJob(r)
 }

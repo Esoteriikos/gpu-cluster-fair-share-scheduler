@@ -35,6 +35,10 @@ func runSimulate(args []string) error {
 	reclaim := fs.String("reclaim", "over-quota", "what to do with idle GPUs when jobs wait: none, over-quota, backlog")
 	idleWindow := fs.Float64("idle-window", 1800, "seconds a GPU must look idle before it is flagged")
 	spread := fs.Float64("spread-penalty", 0, "extra run time for a one-node job split over nodes (0.2 = 20% longer)")
+	ckpt := fs.Duration("checkpoint", 0, "jobs write a checkpoint after this much work, and a stopped job resumes from it (0 = it starts again)")
+	restart := fs.Duration("restart-cost", 0, "time a resumed job holds its GPUs before it makes progress")
+	victims := fs.String("victims", "youngest", "which jobs preemption stops first: youngest, cheapest (least work since a checkpoint)")
+	payback := fs.Float64("payback", 0, "preempt only when it wastes at most this many GPU-hours per GPU-hour the waiting job gains (0 = no limit)")
 	seed := fs.Int64("seed", 1, "random seed for estimate errors")
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
@@ -91,6 +95,11 @@ func runSimulate(args []string) error {
 	opts.Idle.Reclaim = *reclaim
 	opts.Idle.Window = *idleWindow
 	opts.SpreadPenalty = *spread
+	opts.CheckpointEvery = ckpt.Seconds()
+	opts.RestartCost = restart.Seconds()
+	if *victims != "youngest" && *victims != "cheapest" {
+		return fmt.Errorf("--victims must be youngest or cheapest, not %q", *victims)
+	}
 	if *idle && !t.HasIdle() {
 		return fmt.Errorf("%s has no recorded idle stretches, so --idle has nothing to read", *tracePath)
 	}
@@ -108,6 +117,8 @@ func runSimulate(args []string) error {
 			return err
 		}
 		po.AgingPerHour = *aging
+		po.CheapVictims = *victims == "cheapest"
+		po.Payback = *payback
 		if *window > 0 {
 			po.Window = *window
 		}

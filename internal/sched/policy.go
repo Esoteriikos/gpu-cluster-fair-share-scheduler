@@ -47,6 +47,13 @@ type Options struct {
 	// running; MaxPreemptions caps how often one job can be preempted.
 	MinRuntime     float64 `json:"min_runtime_s"`
 	MaxPreemptions int     `json:"max_preemptions"`
+	// CheapVictims stops the jobs that lose least since their last
+	// checkpoint, instead of the youngest.
+	CheapVictims bool `json:"cheap_victims"`
+	// Payback allows a preemption only when it wastes at most this many
+	// GPU-hours for each GPU-hour the waiting job gains by starting now
+	// rather than at its reservation. Zero means no such limit.
+	Payback float64 `json:"payback"`
 }
 
 // Presets are the schedulers compared in PLAN.md.
@@ -305,10 +312,11 @@ func (p *Policy) backfillOK(st *sim.State, res reservation, head, j *model.Job) 
 }
 
 // preemptFor tries to free GPUs for a head job whose team is below quota by
-// preempting jobs of teams above their quota. Victims are taken lowest
-// priority first, then youngest, never taking a team below its quota, never in
-// their first MinRuntime seconds, never past MaxPreemptions. Returns true
-// if the head job was started.
+// stopping jobs of teams above theirs. It never takes a team below its
+// quota, never stops a job in its first MinRuntime seconds or more than
+// MaxPreemptions times. Lowest priority goes first; among equals the youngest
+// or, with CheapVictims, the one that loses least per GPU. Returns true if
+// the head job was started.
 func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 	j := head.job
 	ts := head.team
@@ -327,56 +335,76 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 	if excess < float64(need) {
 		return false
 	}
-	var victims []*sim.Running
-	for _, r := range st.Running {
-		vt := r.Team
-		if vt == ts || !vt.OverQuota() {
-			continue
-		}
-		if st.Now-r.Start < p.Opts.MinRuntime || r.Job.Preemptions() >= p.Opts.MaxPreemptions {
-			continue
-		}
-		if !usable(r, j) {
-			continue
-		}
-		victims = append(victims, r)
+	type victim struct {
+		*sim.Running
+		cost float64 // seconds wasted per GPU
 	}
-	if len(victims) == 0 {
-		return false
+	var victims []victim
+	for _, r := range st.Running {
+		if r.Team == ts || !r.Team.OverQuota() || !usable(r, j) ||
+			st.Now-r.Start < p.Opts.MinRuntime || r.Job.Preemptions() >= p.Opts.MaxPreemptions {
+			continue
+		}
+		victims = append(victims, victim{r, st.StopCost(r)})
 	}
 	sort.Slice(victims, func(a, b int) bool {
-		if victims[a].Job.Priority != victims[b].Job.Priority {
-			return victims[a].Job.Priority < victims[b].Job.Priority
+		x, y := victims[a], victims[b]
+		if x.Job.Priority != y.Job.Priority {
+			return x.Job.Priority < y.Job.Priority
 		}
-		if victims[a].Start != victims[b].Start {
-			return victims[a].Start > victims[b].Start
+		if p.Opts.CheapVictims && x.cost != y.cost {
+			return x.cost < y.cost
 		}
-		return victims[a].Job.ID < victims[b].Job.ID
+		if x.Start != y.Start {
+			return x.Start > y.Start
+		}
+		return x.Job.ID < y.Job.ID
 	})
 	// Check we can gather enough before touching anything.
 	gather := 0
-	over := map[string]float64{}
-	var chosen []*sim.Running
-	for _, r := range victims {
-		vt := r.Team
-		if _, ok := over[vt.Team.Name]; !ok {
-			over[vt.Team.Name] = vt.Usage.GPU - float64(vt.Team.Quota)
-		}
-		if over[vt.Team.Name]-float64(r.Job.GPUs) < 0 {
-			continue // would push the victim's team below its guarantee
-		}
-		over[vt.Team.Name] -= float64(r.Job.GPUs)
-		chosen = append(chosen, r)
-		gather += r.Job.GPUs
+	over := map[*sim.TeamState]float64{}
+	var chosen []victim
+	for _, v := range victims {
 		if gather >= need {
 			break
 		}
+		if _, ok := over[v.Team]; !ok {
+			over[v.Team] = v.Team.Usage.GPU - float64(v.Team.Team.Quota)
+		}
+		if over[v.Team] < float64(v.Job.GPUs) {
+			continue // would push the victim's team below its guarantee
+		}
+		over[v.Team] -= float64(v.Job.GPUs)
+		chosen = append(chosen, v)
+		gather += v.Job.GPUs
 	}
 	if gather < need {
 		return false
 	}
-	for _, r := range chosen {
-		st.Preempt(r)
+	if p.Opts.CheapVictims {
+		// A large late pick can make earlier ones unnecessary.
+		kept := chosen[:0]
+		for _, v := range chosen {
+			if gather-v.Job.GPUs >= need {
+				gather -= v.Job.GPUs
+				continue
+			}
+			kept = append(kept, v)
+		}
+		chosen = kept
+	}
+	if p.Opts.Payback > 0 {
+		waste := 0.0
+		for _, v := range chosen {
+			waste += v.cost * float64(v.Job.GPUs)
+		}
+		res := p.reservation(st, j)
+		if res.ok && waste > p.Opts.Payback*(res.at-st.Now)*float64(j.GPUs) {
+			return false
+		}
+	}
+	for _, v := range chosen {
+		st.Preempt(v.Running)
 	}
 	slots, ok := p.place(st, j)
 	if ok {
