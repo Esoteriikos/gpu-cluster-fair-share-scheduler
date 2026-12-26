@@ -419,10 +419,10 @@ func TestPreemptionResumesFromACheckpoint(t *testing.T) {
 		{"youngest", func(*sched.Options) {}, 40, (9 + 2) * 2, 122},
 		// a1 restarts at 50 from minute 40 of its work: 50 + 2 + 60.
 		{"cheapest", func(o *sched.Options) { o.CheapVictims = true }, 40, 2 * 2, 112},
-		// b1 would get a1's GPUs at 100, so starting now gains it 60 minutes.
-		// Wasting 2 minutes a GPU is within half of that, not within 1%.
-		{"worth it", func(o *sched.Options) { o.CheapVictims, o.Payback = true, 0.5 }, 40, 2 * 2, 112},
-		{"not worth it", func(o *sched.Options) { o.CheapVictims, o.Payback = true, 0.01 }, 100, 0, 110},
+		// Stopping a1 wastes 2 minutes a GPU and a2 11, so a cap of 1 minute
+		// protects both and b1 waits for a1 to end.
+		{"cap allows", func(o *sched.Options) { o.CheapVictims, o.MaxLoss = true, 2*minute }, 40, 2 * 2, 112},
+		{"cap forbids", func(o *sched.Options) { o.CheapVictims, o.MaxLoss = true, 1*minute }, 100, 0, 110},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})

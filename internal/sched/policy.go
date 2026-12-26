@@ -1,6 +1,6 @@
 // Package sched implements the scheduling policies compared in this project.
 // One Policy type is configured by Options; the named presets in Presets
-// are the five schedulers PLAN.md describes.
+// are the schedulers the results compare.
 package sched
 
 import (
@@ -59,22 +59,24 @@ type Options struct {
 	// CheapVictims stops the jobs that lose least since their last
 	// checkpoint, instead of the youngest.
 	CheapVictims bool `json:"cheap_victims"`
-	// Payback allows a preemption only when it wastes at most this many
-	// GPU-hours for each GPU-hour the waiting job gains by starting now
-	// rather than at its reservation. Zero means no such limit.
-	Payback float64 `json:"payback"`
 	// MaxLoss protects a job that would waste more than this many seconds
 	// per GPU if it were stopped now. Zero means no such limit.
 	MaxLoss float64 `json:"max_loss_s"`
 }
 
-// Presets are the schedulers compared in PLAN.md.
+// Presets are the schedulers the results compare, each adding one piece.
 var Presets = []Options{
 	{Name: "fifo", Order: "fifo", HardQuota: true, SkipBlocked: true},
 	{Name: "drf", Order: "drf"},
 	{Name: "drf-topo", Order: "drf", Topology: true},
 	{Name: "drf-topo-backfill", Order: "drf", Topology: true, Backfill: true},
 	{Name: "drf-topo-backfill-preempt", Order: "drf", Topology: true, Backfill: true, Preempt: true},
+	// Everything together, with a limit on what each rule may cost: a place
+	// is kept only for jobs that have waited half a day, a split placement is
+	// refused for at most four hours or a fifth of the run, and no job is
+	// stopped if that wastes more than an hour of its work.
+	{Name: "fair", Order: "drf", Topology: true, Backfill: true, Preempt: true,
+		ReserveAfter: 12 * 3600, PlacementWait: 4 * 3600, PlacementWaitShare: 0.2, CheapVictims: true, MaxLoss: 3600},
 }
 
 // PresetNames lists the preset names in order.
@@ -89,7 +91,7 @@ func PresetNames() []string {
 // Preset returns a named preset with defaults filled in.
 func Preset(name string) (Options, error) {
 	for _, p := range Presets {
-		if p.Name == name || (name == "full" && p.Preempt) {
+		if p.Name == name {
 			return withDefaults(p), nil
 		}
 	}
@@ -425,16 +427,6 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 			kept = append(kept, v)
 		}
 		chosen = kept
-	}
-	if p.Opts.Payback > 0 {
-		waste := 0.0
-		for _, v := range chosen {
-			waste += v.cost * float64(v.Job.GPUs)
-		}
-		res := p.reservation(st, j)
-		if res.ok && waste > p.Opts.Payback*(res.at-st.Now)*float64(j.GPUs) {
-			return false
-		}
 	}
 	for _, v := range chosen {
 		st.Preempt(v.Running)
