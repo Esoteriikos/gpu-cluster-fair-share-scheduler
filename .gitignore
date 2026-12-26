@@ -15,3 +15,6 @@ Thumbs.db
 # manifests and results of local kind runs
 /k8s/gen/
 /k8s/out/
+# browser test dependencies and output
+/uitest/node_modules/
+/uitest/test-results/

@@ -13,146 +13,29 @@ import (
 	"time"
 
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/model"
-	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/sched"
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/sim"
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/trace"
 )
 
 func runSimulate(args []string) error {
 	fs := flag.NewFlagSet("simulate", flag.ContinueOnError)
-	tracePath := fs.String("trace", "", "compact trace CSV (.gz ok); required")
-	clusterPath := fs.String("cluster", "", "cluster JSON; default: a cluster sized to the trace with quotas from demand")
-	schedName := fs.String("scheduler", "all", "scheduler preset or \"all\": "+strings.Join(sched.PresetNames(), ", "))
+	f := addReplayFlags(fs)
 	out := fs.String("out", "", "write metrics JSON here (one array)")
-	fromDay := fs.Float64("from-day", 0, "skip jobs submitted before this day of the trace")
-	days := fs.Float64("days", 0, "only take jobs submitted in the N days after that (0 = all)")
-	maxJobs := fs.Int("max-jobs", 0, "only simulate the first N jobs")
-	load := fs.Float64("load", 0, "with a cluster file: drop nodes until mean demand is this share of capacity (0.7 = 70%), and derive quotas again")
-	gpus := fs.Int("gpus", 0, "when no cluster file: total GPUs (default: sized so mean demand is 70% of capacity)")
-	gpusPerNode := fs.Int("gpus-per-node", 8, "when no cluster file: GPUs per node")
-	estSigma := fs.Float64("estimate-sigma", 0, "log-normal error on duration estimates (0 = exact)")
-	idle := fs.Bool("idle", false, "detect allocated-but-idle GPUs from the idle stretches recorded in the trace")
-	reclaim := fs.String("reclaim", "over-quota", "what to do with idle GPUs when jobs wait: none, over-quota, backlog")
-	idleWindow := fs.Float64("idle-window", 1800, "seconds a GPU must look idle before it is flagged")
-	spread := fs.Float64("spread-penalty", 0, "extra run time for a one-node job split over nodes (0.2 = 20% longer)")
-	ckpt := fs.Duration("checkpoint", 0, "jobs write a checkpoint after this much work, and a stopped job resumes from it (0 = it starts again)")
-	restart := fs.Duration("restart-cost", 0, "time a resumed job holds its GPUs before it makes progress")
-	victims := fs.String("victims", "", "which jobs preemption stops first: youngest, cheapest (least work since a checkpoint); default: the preset's")
-	maxLoss := fs.Duration("max-loss", 0, "never stop a job that would waste more than this per GPU (0 = no limit)")
-	mtbf := fs.Duration("node-mtbf", 0, "mean time between failures of one node (0 = nodes never fail)")
-	repair := fs.Duration("node-repair", 4*time.Hour, "how long a failed node stays down")
-	copies := fs.Int("copies", 1, "with a cluster file: replay the jobs this many times over, a few minutes apart, on as many times the nodes")
-	seed := fs.Int64("seed", 1, "random seed for estimate errors")
-	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
-	window := fs.Int("window", 0, "how many queued jobs to look at past a blocked one (0 = the preset)")
-	reserveAfter := fs.Duration("reserve-after", 0, "how long a blocked job waits before later jobs may no longer delay it")
-	placeWait := fs.Duration("placement-wait", 0, "longest a one-node job is held back when only a split placement is free")
-	placeShare := fs.Float64("placement-wait-share", 0.2, "and never longer than this share of its estimated duration")
-	noReserve := fs.Bool("no-reservation", false, "let any job that fits pass a blocked one, instead of keeping a place for it")
 	cpuProfile := fs.String("cpuprofile", "", "write a CPU profile here")
 	quiet := fs.Bool("quiet", false, "print only the summary table")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if *tracePath == "" {
-		fs.Usage()
-		return fmt.Errorf("--trace is required")
-	}
-	t, err := trace.Open(*tracePath)
+	sc, err := f.read()
 	if err != nil {
 		return err
 	}
-	if *fromDay > 0 || *days > 0 {
-		to := 0.0
-		if *days > 0 {
-			to = (*fromDay + *days) * 86400
-		}
-		t = t.Window(*fromDay*86400, to, true)
-	}
-	if *maxJobs > 0 && *maxJobs < len(t.Jobs) {
-		t.Jobs = t.Jobs[:*maxJobs]
-	}
-	if len(t.Jobs) == 0 {
-		return fmt.Errorf("no jobs in that part of %s", *tracePath)
-	}
-	var c *model.Cluster
-	if *clusterPath != "" {
-		c, err = model.LoadCluster(*clusterPath)
-		if err != nil {
-			return err
-		}
-		if *copies > 1 {
-			t, c = t.Repeat(*copies, 211), c.Repeat(*copies)
-			c.SetTeamsFromDemand(t.Demand(), t.Largest())
-		}
-		if *load > 0 {
-			c = c.Shrink(int(meanDemand(t) / *load))
-			c.SetTeamsFromDemand(t.Demand(), t.Largest())
-		}
-	} else {
-		c = autoCluster(t, *gpus, *gpusPerNode)
-	}
+	t, c, opts, names, policies := sc.trace, sc.cluster, sc.opts, sc.names, sc.policies
 	st := t.Stats()
 	if !*quiet {
-		fmt.Printf("trace %s: %d jobs, %d teams, %.0f GPU-hours, %.1f days, largest job %d GPUs\n", *tracePath, st.Jobs, st.Teams, st.GPUHours, st.SpanDays, st.MaxGPUs)
+		fmt.Printf("trace %s: %d jobs, %d teams, %.0f GPU-hours, %.1f days, largest job %d GPUs\n", *f.tracePath, st.Jobs, st.Teams, st.GPUHours, st.SpanDays, st.MaxGPUs)
 		fmt.Printf("cluster %s: %d nodes, %d GPUs, %d teams\n", c.Name, len(c.Nodes), c.TotalGPUs(), len(c.Teams))
-	}
-	opts := sim.DefaultOptions()
-	opts.EstimateSigma = *estSigma
-	opts.Seed = *seed
-	opts.Idle.Enabled = *idle
-	opts.Idle.Reclaim = *reclaim
-	opts.Idle.Window = *idleWindow
-	opts.SpreadPenalty = *spread
-	opts.CheckpointEvery = ckpt.Seconds()
-	opts.RestartCost = restart.Seconds()
-	opts.NodeMTBF = mtbf.Seconds()
-	opts.NodeRepair = repair.Seconds()
-	if *victims != "" && *victims != "youngest" && *victims != "cheapest" {
-		return fmt.Errorf("--victims must be youngest or cheapest, not %q", *victims)
-	}
-	if *idle && !t.HasIdle() {
-		return fmt.Errorf("%s has no recorded idle stretches, so --idle has nothing to read", *tracePath)
-	}
-
-	var names []string
-	if *schedName == "all" {
-		names = sched.PresetNames()
-	} else {
-		names = strings.Split(*schedName, ",")
-	}
-	policies := make([]*sched.Policy, len(names))
-	for i, name := range names {
-		po, err := sched.Preset(strings.TrimSpace(name))
-		if err != nil {
-			return err
-		}
-		// Flags change a preset only when given.
-		fs.Visit(func(f *flag.Flag) {
-			switch f.Name {
-			case "aging":
-				po.AgingPerHour = *aging
-			case "victims":
-				po.CheapVictims = *victims == "cheapest"
-			case "max-loss":
-				po.MaxLoss = maxLoss.Seconds()
-			case "reserve-after":
-				po.ReserveAfter = reserveAfter.Seconds()
-			case "placement-wait":
-				if po.Topology {
-					po.PlacementWait, po.PlacementWaitShare = placeWait.Seconds(), *placeShare
-				}
-			}
-		})
-		if *window > 0 {
-			po.Window = *window
-		}
-		if *noReserve && po.Order == "drf" {
-			po.Backfill, po.SkipBlocked = false, true
-			po.Name += "-no-reservation"
-		}
-		policies[i] = sched.New(po)
 	}
 	if *cpuProfile != "" {
 		f, err := os.Create(*cpuProfile)

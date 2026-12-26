@@ -1,0 +1,14 @@
+{
+  "name": "gpusched-uitest",
+  "private": true,
+  "description": "Browser tests of the page that gpusched ui serves. Not needed to build or run it.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "record": "node record.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.55.0"
+  }
+}
