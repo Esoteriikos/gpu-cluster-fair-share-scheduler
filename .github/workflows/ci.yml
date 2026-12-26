@@ -17,6 +17,30 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
       - run: go vet ./...
       - run: go test -race ./...
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: uitest/package-lock.json
+      - run: npm ci
+        working-directory: uitest
+      - run: npx playwright test
+        working-directory: uitest
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ui-traces
+          path: uitest/test-results/
   plugin:
     runs-on: ubuntu-latest
     defaults:

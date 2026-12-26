@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU scheduler replay</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>GPU scheduler replay</h1>
+  <p id="about">Loading</p>
+</header>
+<main id="main" hidden>
+  <section class="controls" aria-label="Playback">
+    <button id="play" type="button" class="primary">Play</button>
+    <label>Speed
+      <select id="speed">
+        <option value="600">10 min/s</option>
+        <option value="3600" selected>1 h/s</option>
+        <option value="14400">4 h/s</option>
+        <option value="86400">1 day/s</option>
+      </select>
+    </label>
+    <output id="clock" for="time"></output>
+    <input id="time" type="range" step="60" aria-label="Time in the trace">
+    <label>Team <select id="team"><option value="">All</option></select></label>
+    <form id="find" role="search"><label>Job <input id="query" type="search" placeholder="id, then Enter" autocomplete="off" spellcheck="false"></label></form>
+    <button id="view" type="button" aria-pressed="false">Show grid as table</button>
+    <button id="link" type="button">Copy link</button>
+    <span id="note" role="status"></span>
+  </section>
+  <section class="charts" aria-label="Over time">
+    <figure><figcaption>Jobs waiting <span id="waitmax"></span></figcaption><div class="plot" id="waiting"></div></figure>
+    <figure><figcaption>GPUs in use <span id="usedmax"></span></figcaption><div class="plot" id="used"></div></figure>
+    <p class="key" aria-label="Line styles"><span><svg width="22" height="6" aria-hidden="true"><line class="a" x1="0" y1="3" x2="22" y2="3"/></svg><b id="keya"></b></span><span><svg width="22" height="6" aria-hidden="true"><line class="b" x1="0" y1="3" x2="22" y2="3"/></svg><b id="keyb"></b></span></p>
+  </section>
+  <div class="sides" id="sides"></div>
+  <ul class="legend" aria-label="What a square means">
+    <li><i class="cell work"></i>working</li>
+    <li><i class="cell idle"></i>held, but idle</li>
+    <li><i class="cell free"></i>free</li>
+    <li><i class="cell down"></i>node failed</li>
+    <li>One square is one GPU, one block a node. Colour and corner mark show the team.</li>
+  </ul>
+</main>
+<section id="job" hidden aria-labelledby="jobname">
+  <div class="jobhead"><h2 id="jobname"></h2><p id="jobfacts"></p><button id="arrival" type="button">Go to its arrival</button><button id="close" type="button">Close</button></div>
+  <div class="stays" id="stays"></div>
+</section>
+<div id="tip" role="status" hidden></div>
+<noscript><p>This page needs JavaScript to draw the replay.</p></noscript>
+<template id="side">
+  <section class="side">
+    <h2></h2>
+    <p class="now"></p>
+    <canvas tabindex="0" role="application"></canvas>
+    <div class="nodes scroll" tabindex="0" role="region" hidden><table>
+      <caption class="hide"></caption>
+      <thead><tr><th scope="col">Node</th><th scope="col" class="n">GPUs</th><th scope="col" class="n">In use</th><th scope="col" class="n">Idle</th><th scope="col">State</th><th scope="col">Teams</th></tr></thead><tbody></tbody></table></div>
+    <div class="lists">
+      <div class="scroll teams" tabindex="0" role="region"><table>
+        <caption>Teams: GPUs held against quota</caption>
+        <thead><tr><th scope="col">Team</th><th scope="col" class="n">GPUs</th><th scope="col" class="n">Quota</th><th scope="col">Share</th><th scope="col" class="n">Jobs waiting</th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll queue" tabindex="0" role="region"><table>
+        <caption></caption>
+        <thead><tr><th scope="col">Job</th><th scope="col" data-sort="team"><button type="button">Team</button></th><th scope="col" class="n" data-sort="gpus"><button type="button">GPUs</button></th><th scope="col" class="n" data-sort="wait"><button type="button">Waited</button></th><th scope="col">Why it waits</th></tr></thead><tbody></tbody></table>
+        <p class="empty" hidden>No job is waiting.</p></div>
+    </div>
+  </section>
+</template>
+</body>
+</html>
