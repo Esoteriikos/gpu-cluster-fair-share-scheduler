@@ -31,6 +31,15 @@ type Options struct {
 	// Backfill lets jobs behind a blocked head start when they finish
 	// before the head's reservation or leave it enough GPUs.
 	Backfill bool `json:"backfill"`
+	// ReserveAfter is how many seconds a blocked job waits before the
+	// scheduler keeps a place for it. Until then later jobs may pass it.
+	ReserveAfter float64 `json:"reserve_after_s"`
+	// PlacementWait is the longest, in seconds, that a job which fits on one
+	// node is held back when only a split placement is free.
+	// PlacementWaitShare also limits it to a share of the job's estimate, so
+	// a short job never waits longer than the split would have cost it.
+	PlacementWait      float64 `json:"placement_wait_s"`
+	PlacementWaitShare float64 `json:"placement_wait_share"`
 	// Preempt lets a team below its quota take GPUs from teams above theirs.
 	Preempt bool `json:"preempt"`
 
@@ -96,10 +105,12 @@ func withDefaults(o Options) Options {
 // Policy is a Scheduler built from Options.
 type Policy struct {
 	Opts Options
+	// splitSince is when each held job was first offered only a split.
+	splitSince map[string]float64
 }
 
 // New builds a policy from options, normally a Preset with changes.
-func New(o Options) *Policy { return &Policy{Opts: o} }
+func New(o Options) *Policy { return &Policy{Opts: o, splitSince: map[string]float64{}} }
 
 // Name implements sim.Scheduler.
 func (p *Policy) Name() string { return p.Opts.Name }
@@ -195,44 +206,59 @@ func (p *Policy) pass(st *sim.State) bool {
 		return false
 	}
 	r := p.rank(st)
-	head, ok := r.next()
-	if !ok {
-		return false
-	}
-	if slots, ok := p.place(st, head.job); ok {
-		st.Start(head.job, slots)
-		return true
-	}
-	if p.Opts.Preempt && p.preemptFor(st, &head) {
-		return true
-	}
-	if st.FreeGPUs == 0 || !p.Opts.Backfill && !p.Opts.SkipBlocked {
-		return false
-	}
+	var reserved *model.Job // the blocked job that later ones may not delay
 	var res *reservation
-	for n := 1; n < p.Opts.Window; n++ {
+	for n := 0; n < p.Opts.Window; n++ {
 		c, ok := r.next()
 		if !ok {
 			return false
 		}
-		if st.FreeFor(c.job) < c.job.GPUs {
-			continue
-		}
-		if p.Opts.Backfill {
-			if res == nil {
-				v := p.reservation(st, head.job)
-				res = &v
+		held := false
+		if st.FreeFor(c.job) >= c.job.GPUs {
+			if reserved != nil {
+				if res == nil {
+					v := p.reservation(st, reserved)
+					res = &v
+				}
+				if !p.backfillOK(st, *res, reserved, c.job) {
+					continue
+				}
 			}
-			if !p.backfillOK(st, *res, head.job, c.job) {
-				continue
+			if slots, ok := p.place(st, c.job); ok {
+				if held = p.holdForPlacement(st, c.job, slots); !held {
+					delete(p.splitSince, c.job.ID)
+					st.Start(c.job, slots)
+					return true
+				}
 			}
 		}
-		if slots, ok := p.place(st, c.job); ok {
-			st.Start(c.job, slots)
+		if n == 0 && !held && p.Opts.Preempt && p.preemptFor(st, &c) {
 			return true
+		}
+		if st.FreeGPUs == 0 || !p.Opts.Backfill && !p.Opts.SkipBlocked {
+			return false
+		}
+		// A held job could start now, so it needs no place kept.
+		if p.Opts.Backfill && reserved == nil && !held && st.Now-c.job.Submit >= p.Opts.ReserveAfter {
+			reserved = c.job
 		}
 	}
 	return false
+}
+
+// holdForPlacement says whether to leave a job queued because the free GPUs
+// would split it over nodes and it has not yet waited long enough for better.
+func (p *Policy) holdForPlacement(st *sim.State, j *model.Job, slots []sim.Slot) bool {
+	limit := min(p.Opts.PlacementWait, p.Opts.PlacementWaitShare*j.Estimate)
+	if limit <= 0 || !st.Splits(j, slots) {
+		return false
+	}
+	since, ok := p.splitSince[j.ID]
+	if !ok {
+		since = st.Now
+		p.splitSince[j.ID] = since
+	}
+	return st.Now-since < limit
 }
 
 // reservation is the earliest time the blocked head job is expected to have

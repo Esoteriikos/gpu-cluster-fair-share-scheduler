@@ -440,3 +440,44 @@ func TestPreemptionResumesFromACheckpoint(t *testing.T) {
 		})
 	}
 }
+
+// The jobs of TestBackfillNeverDelaysTheReservedJob. "big" gets its place
+// kept only once it has waited: with a limit of 5 minutes "long" has already
+// passed it at minute 2, with a limit of 1 minute it has not.
+func TestReservationStartsAfterAWait(t *testing.T) {
+	for after, want := range map[float64]map[string]float64{
+		5: {"long": 2, "short": 3, "big": 32},
+		1: {"short": 3, "big": 10, "long": 20},
+	} {
+		c := cluster(1, 4, model.Team{Name: "a", Quota: 4, Weight: 1})
+		_, r := run(t, c, "drf-topo-backfill", func(o *sched.Options, _ *sim.Options) { o.ReserveAfter = after * minute },
+			job("first", "a", 0, 2, 10), job("big", "a", 1, 4, 10), job("long", "a", 2, 1, 30), job("short", "a", 3, 1, 5))
+		r.want(t, want)
+	}
+}
+
+// Two 4-GPU nodes with one GPU free on each, and a 2-GPU job at minute 1.
+func TestPlacementWaitIsBounded(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		xEnds, duration float64
+		start           float64
+		split           int
+	}{
+		{"a node frees up in time", 10, 60, 10, 0},
+		{"gives up after a fifth of its run", 40, 60, 1 + 12, 1},
+		{"a short job hardly waits", 40, 10, 1 + 2, 1},
+		{"a long job stops at the cap", 40, 600, 1 + 20, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := cluster(2, 4, model.Team{Name: "a", Quota: 8, Weight: 1})
+			m, r := run(t, c, "drf-topo-backfill", func(o *sched.Options, _ *sim.Options) {
+				o.PlacementWait, o.PlacementWaitShare = 20*minute, 0.2
+			}, job("x", "a", 0, 3, tc.xEnds), job("y", "a", 0, 3, 40), job("s", "a", 1, 2, tc.duration))
+			r.want(t, map[string]float64{"s": tc.start})
+			if m.SplitJobs != tc.split {
+				t.Errorf("split jobs = %d, want %d", m.SplitJobs, tc.split)
+			}
+		})
+	}
+}

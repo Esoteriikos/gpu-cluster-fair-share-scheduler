@@ -43,6 +43,9 @@ func runSimulate(args []string) error {
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
 	window := fs.Int("window", 0, "how many queued jobs to look at past a blocked one (0 = the preset)")
+	reserveAfter := fs.Duration("reserve-after", 0, "how long a blocked job waits before later jobs may no longer delay it")
+	placeWait := fs.Duration("placement-wait", 0, "longest a one-node job is held back when only a split placement is free")
+	placeShare := fs.Float64("placement-wait-share", 0.2, "and never longer than this share of its estimated duration")
 	noReserve := fs.Bool("no-reservation", false, "let any job that fits pass a blocked one, instead of keeping a place for it")
 	cpuProfile := fs.String("cpuprofile", "", "write a CPU profile here")
 	quiet := fs.Bool("quiet", false, "print only the summary table")
@@ -119,6 +122,10 @@ func runSimulate(args []string) error {
 		po.AgingPerHour = *aging
 		po.CheapVictims = *victims == "cheapest"
 		po.Payback = *payback
+		po.ReserveAfter = reserveAfter.Seconds()
+		if po.Topology {
+			po.PlacementWait, po.PlacementWaitShare = placeWait.Seconds(), *placeShare
+		}
 		if *window > 0 {
 			po.Window = *window
 		}
