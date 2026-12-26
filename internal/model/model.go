@@ -83,13 +83,16 @@ type Team struct {
 // default and the only mode the level 1 schedulers implement.
 // Durations and times are seconds. Submit is relative to the trace start.
 type Job struct {
-	ID         string  `json:"id"`
-	Team       string  `json:"team"`
-	User       string  `json:"user,omitempty"`
-	GPUs       int     `json:"gpus"`
-	GPUType    string  `json:"gpu_type,omitempty"`
-	CPU        float64 `json:"cpu,omitempty"`
-	MemGB      float64 `json:"mem_gb,omitempty"`
+	ID      string  `json:"id"`
+	Team    string  `json:"team"`
+	User    string  `json:"user,omitempty"`
+	GPUs    int     `json:"gpus"`
+	GPUType string  `json:"gpu_type,omitempty"`
+	CPU     float64 `json:"cpu,omitempty"`
+	MemGB   float64 `json:"mem_gb,omitempty"`
+	// PodGPUs is the size of the pieces a job comes in: a job of four 2-GPU
+	// pods can only take GPUs of a node in twos. Zero means one.
+	PodGPUs    int     `json:"pod_gpus,omitempty"`
 	Priority   int     `json:"priority"`
 	Submit     float64 `json:"submit_s"`
 	Duration   float64 `json:"duration_s"`
@@ -143,6 +146,9 @@ func (j *Job) MarkStarved() bool {
 	j.starved = true
 	return !was
 }
+
+// SetPreemptions sets the count for a job whose history is kept elsewhere.
+func (j *Job) SetPreemptions(n int) { j.preemptions = n }
 
 // AddPreemption records one preemption.
 func (j *Job) AddPreemption() { j.preemptions++ }
