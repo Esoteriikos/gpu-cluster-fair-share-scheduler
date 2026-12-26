@@ -17,3 +17,18 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
       - run: go vet ./...
       - run: go test -race ./...
+  plugin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: k8s
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: k8s/go.mod
+          cache-dependency-path: k8s/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build -o /tmp/kube-scheduler ./cmd/kube-scheduler
+      - run: /tmp/kube-scheduler --version
