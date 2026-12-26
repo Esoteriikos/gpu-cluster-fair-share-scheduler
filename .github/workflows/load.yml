@@ -1,0 +1,78 @@
+# Load tests: bursts of pods on large clusters, one planning round, and the
+# Philly trace ten times over.
+name: load
+on:
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: JSON list of "NODES PODS GANG"
+        default: '["1000 5000 1", "1000 4000 4", "3000 10000 1"]'
+      copies:
+        description: times to repeat the Philly trace
+        default: "10"
+permissions:
+  contents: read
+jobs:
+  burst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        size: ${{ fromJSON(inputs.sizes) }}
+        mode: [default, plugin]
+    name: ${{ matrix.mode }} ${{ matrix.size }}
+    env:
+      SIZE: ${{ matrix.size }}
+      MODE: ${{ matrix.mode }}
+    defaults:
+      run:
+        working-directory: k8s
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: k8s/go.mod
+          cache-dependency-path: k8s/go.sum
+      - run: go install sigs.k8s.io/kind@v0.33.0
+      - run: go build -o /tmp/replay ./cmd/replay
+      - run: |
+          read -r nodes pods gang <<< "$SIZE"
+          /tmp/replay setup --nodes "$nodes" --time-scale 1
+          scripts/cluster.sh "$MODE"
+          /tmp/replay burst --mode "$MODE" --nodes "$nodes" --pods "$pods" --gang "$gang" --out "out/burst-$nodes-$pods-$gang-$MODE.json"
+      - if: failure()
+        run: kubectl -n kube-system logs deploy/gpusched --tail 60 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burst-${{ matrix.mode }}-${{ strategy.job-index }}
+          path: k8s/out/
+  round:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: k8s/go.mod
+          cache-dependency-path: k8s/go.sum
+      - run: go test -run xxx -bench Round -benchmem -count 5 ./plugin
+        working-directory: k8s
+  copies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      COPIES: ${{ inputs.copies }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: |
+          go build -o gpusched ./cmd/gpusched
+          mkdir out
+          /usr/bin/time -v ./gpusched simulate --trace traces/philly-jobs.csv.gz --cluster traces/philly-cluster.json --from-day 42 --days 49 \
+            --load 0.8 --copies "$COPIES" --scheduler fifo,fair --parallel 2 --out "out/philly-load80-x$COPIES.json" 2>&1 | tee out/run.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copies
+          path: out/

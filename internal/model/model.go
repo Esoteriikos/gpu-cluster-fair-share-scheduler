@@ -377,6 +377,20 @@ func (c *Cluster) SetTeamsFromDemand(demand map[string]float64, largest map[stri
 	}
 }
 
+// Repeat returns a cluster with every node n times, in racks of their own.
+// Teams are not copied: quotas have to be derived again.
+func (c *Cluster) Repeat(n int) *Cluster {
+	out := &Cluster{Name: c.Name, Source: c.Source, Defaults: c.Defaults}
+	for i := range n {
+		for _, node := range c.Nodes {
+			node.ID = fmt.Sprintf("%s.%d", node.ID, i)
+			node.Rack = fmt.Sprintf("%s.%d", node.Rack, i)
+			out.Nodes = append(out.Nodes, node)
+		}
+	}
+	return out
+}
+
 // Shrink returns a copy of the cluster with about gpus GPUs, dropping nodes
 // from the end of each GPU type's list in proportion, so the mix of node
 // types is kept and the racks that remain stay whole. Teams are not copied:

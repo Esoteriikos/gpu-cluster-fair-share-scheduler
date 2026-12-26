@@ -200,3 +200,33 @@ func TestArgs(t *testing.T) {
 		}
 	}
 }
+
+// One round over a full cluster with a backlog: 5,000 nodes of 8 GPUs, 20,000
+// running pods and 2,000 waiting ones.
+func BenchmarkRound(b *testing.B) {
+	args := Args{Teams: []model.Team{{Name: "a", Quota: 20000, Weight: .5}, {Name: "b", Quota: 20000, Weight: .5}}}
+	if err := args.setDefaults(); err != nil {
+		b.Fatal(err)
+	}
+	var nodes []*v1.Node
+	var pods []*v1.Pod
+	for i := range 5000 {
+		nodes = append(nodes, node(fmt.Sprintf("n%05d", i), 8))
+		for k := range 4 {
+			p := jobPods([]string{"a", "b"}[i%2], fmt.Sprintf("run-%d-%d", i, k), 1, 2)
+			bind(p[0], nodes[i].Name, t0)
+			pods = append(pods, p...)
+		}
+	}
+	for i := range 2000 {
+		pods = append(pods, jobPods([]string{"a", "b"}[i%2], fmt.Sprintf("wait-%d", i), 1, 2)...)
+	}
+	p, err := newPlanner(args, scheduler)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ResetTimer()
+	for range b.N {
+		p.round(nodes, pods, t0.Add(time.Hour))
+	}
+}
