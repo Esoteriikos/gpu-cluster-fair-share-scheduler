@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: gpusched-config, namespace: kube-system}
+data:
+  config.yaml: |
+    apiVersion: kubescheduler.config.k8s.io/v1
+    kind: KubeSchedulerConfiguration
+    leaderElection: {leaderElect: false}
+    profiles:
+    - schedulerName: gpusched
+      plugins:
+        multiPoint:
+          enabled: [{name: FairShare}]
+        postFilter:
+          disabled: [{name: DefaultPreemption}]
+      pluginConfig:
+      - name: FairShare
+        args:
+          policy: fair
+          timeScale: 60
+          teams:
+          - {name: a, quota: 8, weight: 0.5}
+          - {name: b, quota: 8, weight: 0.5}
