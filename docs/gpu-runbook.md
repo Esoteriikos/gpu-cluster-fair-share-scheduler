@@ -4,10 +4,10 @@ Two parts of this project meet real GPUs: the idle watcher, which reads a DCGM
 exporter, and the scheduler, which hands out `nvidia.com/gpu`. Each script below
 checks one of them and writes one file to `results/`. Run them in this order.
 
-| | Command | Hardware | Time | Writes | Row it fills |
-|---|---|---|---|---|---|
-| 1 | `bash scripts/idle-live.sh` | One machine with an NVIDIA GPU that DCGM supports | 10 min | `results/live-idle.json` | Idle watcher on a live exporter |
-| 2 | `IMAGE=registry/gpusched:v1 bash k8s/scripts/gpu-cluster.sh` | A Kubernetes 1.35 cluster with at least one GPU node | 10 min | `results/gpu-cluster.json` | Scheduler on GPU nodes |
+| | Command | Hardware | Time | Writes |
+|---|---|---|---|---|
+| 1 | `bash scripts/idle-live.sh` | One machine with an NVIDIA GPU that DCGM supports | 10 min | `results/live-idle.json` |
+| 2 | `IMAGE=registry/gpusched:v1 bash k8s/scripts/gpu-cluster.sh` | A Kubernetes 1.35 cluster with at least one GPU node | 10 min | `results/gpu-cluster.json` |
 
 ## 1. Idle watcher on a live exporter
 

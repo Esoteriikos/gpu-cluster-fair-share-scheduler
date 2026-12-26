@@ -1,7 +1,7 @@
 # gpu-cluster-fair-share-scheduler
 
 A scheduler for shared GPU clusters that gives each team its fair share, keeps
-GPUs busy and takes back the ones nobody is using. It answers one question: how
+GPUs busy and finds the ones nobody is using. It answers one question: how
 should jobs be queued and placed so that teams share a cluster fairly and wait as
 little as possible?
 
@@ -46,6 +46,8 @@ go run ./cmd/gpusched idle --url http://NODE:9400/metrics --window 30m
 
 Produced by `bash scripts/results.sh` at commit `b7cef04`, Go 1.25, on a GitHub Actions
 `ubuntu-latest` runner (4 vCPU). `gpusched report "results/*.json"` prints the full tables.
+The traces record no quotas, so each team's is its share of the GPU time demanded over the
+period. Philly had 2,490 GPUs; nodes are removed until demand is 80% or 95% of the rest.
 
 **Philly, demand at 80% of 1,962 GPUs** (`results/philly-load80.json`)
 
@@ -77,8 +79,8 @@ Produced by `bash scripts/results.sh` at commit `b7cef04`, Go 1.25, on a GitHub 
 | Stopping the cheapest jobs, none for more than an hour's work | Philly, 95% of 1,650 GPUs | GPU-hours lost | 113,276 | 4,947 |
 | Reserving only after 12 hours | PAI, 6,742 GPUs | Wait p95 | 2.4 h | 32 min |
 
-[docs/writeup.md](docs/writeup.md) has every policy, every table and the trade-offs
-between them.
+[docs/writeup.md](docs/writeup.md) has every policy, every table and how the replays are set
+up.
 
 ## Design
 
