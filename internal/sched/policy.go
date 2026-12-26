@@ -4,6 +4,7 @@
 package sched
 
 import (
+	"container/heap"
 	"fmt"
 	"sort"
 	"strings"
@@ -20,6 +21,10 @@ type Options struct {
 	Order string `json:"order"`
 	// HardQuota caps a team at its quota even when GPUs are free.
 	HardQuota bool `json:"hard_quota"`
+	// SkipBlocked passes over any job that cannot start and tries the next,
+	// with no reservation for the one passed over. This is how the default
+	// Kubernetes scheduler treats a pod it cannot place.
+	SkipBlocked bool `json:"skip_blocked"`
 	// Topology scores placements by node, NVLink domain and rack locality;
 	// off means first fit.
 	Topology bool `json:"topology"`
@@ -36,7 +41,7 @@ type Options struct {
 	AgingPerHour float64 `json:"aging_per_hour"`
 	// PriorityBoost lowers the score by this much per priority level.
 	PriorityBoost float64 `json:"priority_boost"`
-	// Window is how many queued jobs a round looks at for backfill.
+	// Window is how many queued jobs a round looks at past a blocked one.
 	Window int `json:"window"`
 	// MinRuntime protects a job from preemption for its first seconds of
 	// running; MaxPreemptions caps how often one job can be preempted.
@@ -46,7 +51,7 @@ type Options struct {
 
 // Presets are the schedulers compared in PLAN.md.
 var Presets = []Options{
-	{Name: "fifo", Order: "fifo", HardQuota: true},
+	{Name: "fifo", Order: "fifo", HardQuota: true, SkipBlocked: true},
 	{Name: "drf", Order: "drf"},
 	{Name: "drf-topo", Order: "drf", Topology: true},
 	{Name: "drf-topo-backfill", Order: "drf", Topology: true, Backfill: true},
@@ -73,21 +78,11 @@ func Preset(name string) (Options, error) {
 }
 
 func withDefaults(o Options) Options {
-	if o.AgingPerHour == 0 {
-		o.AgingPerHour = 0.02
-	}
-	if o.PriorityBoost == 0 {
-		o.PriorityBoost = 0.5
-	}
-	if o.Window == 0 {
-		o.Window = 64
-	}
-	if o.MinRuntime == 0 {
-		o.MinRuntime = 600
-	}
-	if o.MaxPreemptions == 0 {
-		o.MaxPreemptions = 2
-	}
+	o.AgingPerHour = 0.02
+	o.PriorityBoost = 0.5
+	o.Window = 1024
+	o.MinRuntime = 600
+	o.MaxPreemptions = 2
 	return o
 }
 
@@ -96,8 +91,8 @@ type Policy struct {
 	Opts Options
 }
 
-// New builds a policy.
-func New(o Options) *Policy { return &Policy{Opts: withDefaults(o)} }
+// New builds a policy from options, normally a Preset with changes.
+func New(o Options) *Policy { return &Policy{Opts: o} }
 
 // Name implements sim.Scheduler.
 func (p *Policy) Name() string { return p.Opts.Name }
@@ -108,56 +103,65 @@ type candidate struct {
 	score float64
 }
 
-// order returns the head job, and with backfill up to Window jobs, in
-// policy order, leaving out teams whose quota blocks their next job. Within a team the
-// queue is already priority-then-submit ordered; across teams FIFO merges
-// by submit time and DRF picks the lowest weighted dominant share, less
-// aging and priority boosts.
-func (p *Policy) order(st *sim.State) []candidate {
-	idx := make([]int, len(st.TeamList))
-	shares := make([]float64, len(st.TeamList))
+// ranker hands out queued jobs in policy order, one at a time, because most
+// rounds only need the first. Within a team the queue is already ordered by
+// priority, then submit time. Across teams FIFO merges by submit time and DRF
+// picks the lowest weighted dominant share, less aging and priority boosts.
+// Jobs their team's quota blocks are left out.
+type ranker struct {
+	p      *Policy
+	st     *sim.State
+	idx    []int
+	shares []float64
+}
+
+func (p *Policy) rank(st *sim.State) *ranker {
+	r := &ranker{p: p, st: st, idx: make([]int, len(st.TeamList)), shares: make([]float64, len(st.TeamList))}
 	for i, ts := range st.TeamList {
-		shares[i] = ts.Share(st.Cap)
+		r.shares[i] = ts.Share(st.Cap)
 	}
-	var out []candidate
-	window := 1
-	if p.Opts.Backfill {
-		window = p.Opts.Window
-	}
-	for len(out) < window {
-		best := -1
-		bestScore := 0.0
-		for i, ts := range st.TeamList {
-			if idx[i] >= len(ts.Queue) {
-				continue
-			}
-			j := ts.Queue[idx[i]]
-			if p.quotaBlocked(ts, j) {
-				// Submission order holds inside a team, so its later jobs
-				// wait too. Other teams are not affected.
-				idx[i] = len(ts.Queue)
-				continue
-			}
-			var s float64
-			if p.Opts.Order == "fifo" {
-				s = j.Submit
-			} else {
-				wait := (st.Now - j.Submit) / 3600
-				s = shares[i] - p.Opts.AgingPerHour*wait - p.Opts.PriorityBoost*float64(j.Priority)
-			}
-			if best < 0 || s < bestScore || (s == bestScore && j.Submit < st.TeamList[best].Queue[idx[best]].Submit) {
-				best = i
-				bestScore = s
-			}
+	return r
+}
+
+// peek is team i's next job that its quota allows, or nil.
+func (r *ranker) peek(i int) *model.Job {
+	ts := r.st.TeamList[i]
+	for r.idx[i] < len(ts.Queue) {
+		j := ts.Queue[r.idx[i]]
+		if !r.p.quotaBlocked(ts, j) {
+			return j
 		}
-		if best < 0 {
+		if !r.p.Opts.SkipBlocked || r.idx[i] >= r.p.Opts.Window {
+			r.idx[i] = len(ts.Queue) // order holds inside a team: its later jobs wait too
 			break
 		}
-		ts := st.TeamList[best]
-		out = append(out, candidate{job: ts.Queue[idx[best]], team: ts, score: bestScore})
-		idx[best]++
+		r.idx[i]++
 	}
-	return out
+	return nil
+}
+
+func (r *ranker) next() (candidate, bool) {
+	var best candidate
+	at := -1
+	for i, ts := range r.st.TeamList {
+		j := r.peek(i)
+		if j == nil {
+			continue
+		}
+		score := j.Submit
+		if r.p.Opts.Order != "fifo" {
+			wait := (r.st.Now - j.Submit) / 3600
+			score = r.shares[i] - r.p.Opts.AgingPerHour*wait - r.p.Opts.PriorityBoost*float64(j.Priority)
+		}
+		if at < 0 || score < best.score || (score == best.score && j.Submit < best.job.Submit) {
+			at, best = i, candidate{job: j, team: ts, score: score}
+		}
+	}
+	if at < 0 {
+		return best, false
+	}
+	r.idx[at]++
+	return best, true
 }
 
 // quotaBlocked says the team may not take this job's GPUs now.
@@ -180,26 +184,41 @@ func (p *Policy) Round(st *sim.State) {
 }
 
 func (p *Policy) pass(st *sim.State) bool {
-	cands := p.order(st)
-	if len(cands) == 0 {
+	if st.Queued() == 0 {
 		return false
 	}
-	head := &cands[0]
+	r := p.rank(st)
+	head, ok := r.next()
+	if !ok {
+		return false
+	}
 	if slots, ok := p.place(st, head.job); ok {
 		st.Start(head.job, slots)
 		return true
 	}
-	if p.Opts.Preempt && p.preemptFor(st, head) {
+	if p.Opts.Preempt && p.preemptFor(st, &head) {
 		return true
 	}
-	if len(cands) == 1 || st.FreeGPUs == 0 {
+	if st.FreeGPUs == 0 || !p.Opts.Backfill && !p.Opts.SkipBlocked {
 		return false
 	}
-	res := p.reservation(st, head.job)
-	for i := range cands[1:] {
-		c := &cands[i+1]
-		if !p.backfillOK(st, res, head.job, c.job) {
+	var res *reservation
+	for n := 1; n < p.Opts.Window; n++ {
+		c, ok := r.next()
+		if !ok {
+			return false
+		}
+		if st.FreeFor(c.job) < c.job.GPUs {
 			continue
+		}
+		if p.Opts.Backfill {
+			if res == nil {
+				v := p.reservation(st, head.job)
+				res = &v
+			}
+			if !p.backfillOK(st, *res, head.job, c.job) {
+				continue
+			}
 		}
 		if slots, ok := p.place(st, c.job); ok {
 			st.Start(c.job, slots)
@@ -217,32 +236,50 @@ type reservation struct {
 	ok   bool
 }
 
+type release struct {
+	t float64
+	g int
+}
+
+type releases []release
+
+func (h releases) Len() int           { return len(h) }
+func (h releases) Less(a, b int) bool { return h[a].t < h[b].t }
+func (h releases) Swap(a, b int)      { h[a], h[b] = h[b], h[a] }
+func (h *releases) Push(x any)        { *h = append(*h, x.(release)) }
+func (h *releases) Pop() any {
+	old := *h
+	x := old[len(old)-1]
+	*h = old[:len(old)-1]
+	return x
+}
+
 func (p *Policy) reservation(st *sim.State, head *model.Job) reservation {
 	free := st.FreeFor(head)
-	type release struct {
-		t float64
-		g int
-	}
-	rels := make([]release, 0, len(st.Running))
+	rels := make(releases, 0, len(st.Running))
 	for _, r := range st.Running {
-		if !usable(st, r, head) {
-			continue
+		if usable(r, head) {
+			end := r.EstimatedEnd()
+			if end <= st.Now {
+				// Past its estimate: expect it to run as long again. Counting
+				// it as free now would show a surplus that is not there and
+				// let backfill pass the reserved job for as long as it lasts.
+				end = st.Now + (st.Now - r.Start)
+			}
+			rels = append(rels, release{t: end, g: r.Job.GPUs})
 		}
-		// A job past its estimate could end at any moment.
-		rels = append(rels, release{t: max(st.Now, r.EstimatedEnd()), g: r.Job.GPUs})
 	}
-	sort.Slice(rels, func(a, b int) bool { return rels[a].t < rels[b].t })
-	for i, r := range rels {
+	// Only the first few releases matter, so a heap beats sorting them all.
+	heap.Init(&rels)
+	for len(rels) > 0 {
+		r := heap.Pop(&rels).(release)
 		free += r.g
 		if free < head.GPUs {
 			continue
 		}
 		// Count everything released at the same moment.
-		for _, more := range rels[i+1:] {
-			if more.t > r.t {
-				break
-			}
-			free += more.g
+		for len(rels) > 0 && rels[0].t == r.t {
+			free += heap.Pop(&rels).(release).g
 		}
 		return reservation{at: r.t, free: free, ok: true}
 	}
@@ -250,17 +287,14 @@ func (p *Policy) reservation(st *sim.State, head *model.Job) reservation {
 }
 
 // usable says whether a running job's GPUs are of a type job j can use.
-func usable(st *sim.State, r *sim.Running, j *model.Job) bool {
-	return j.GPUType == "" || st.Cluster.Nodes[r.Slots[0].Node].GPUType == j.GPUType
+func usable(r *sim.Running, j *model.Job) bool {
+	return j.GPUType == "" || r.GPUType == j.GPUType
 }
 
 // backfillOK is the EASY rule: a job may pass the blocked head if it should
 // finish before the head's reservation, or if the head still has enough
 // GPUs at that time with this job running.
 func (p *Policy) backfillOK(st *sim.State, res reservation, head, j *model.Job) bool {
-	if st.FreeFor(j) < j.GPUs {
-		return false
-	}
 	if head.GPUType != "" && j.GPUType != "" && head.GPUType != j.GPUType {
 		return true // they never compete for the same GPUs
 	}
@@ -281,16 +315,28 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 	if ts.Usage.GPU+float64(j.GPUs) > float64(ts.Team.Quota) {
 		return false // the team would exceed its guarantee; no claim
 	}
+	// Cheap test first: no team can be taken below its quota, so the excess
+	// is the most that preemption could ever free.
+	need := j.GPUs - st.FreeFor(j)
+	excess := 0.0
+	for _, t := range st.TeamList {
+		if t != ts && t.OverQuota() {
+			excess += t.Usage.GPU - float64(t.Team.Quota)
+		}
+	}
+	if excess < float64(need) {
+		return false
+	}
 	var victims []*sim.Running
 	for _, r := range st.Running {
-		vt := st.TeamOf(r.Job)
+		vt := r.Team
 		if vt == ts || !vt.OverQuota() {
 			continue
 		}
 		if st.Now-r.Start < p.Opts.MinRuntime || r.Job.Preemptions() >= p.Opts.MaxPreemptions {
 			continue
 		}
-		if !usable(st, r, j) {
+		if !usable(r, j) {
 			continue
 		}
 		victims = append(victims, r)
@@ -308,12 +354,11 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 		return victims[a].Job.ID < victims[b].Job.ID
 	})
 	// Check we can gather enough before touching anything.
-	need := j.GPUs - st.FreeFor(j)
 	gather := 0
 	over := map[string]float64{}
 	var chosen []*sim.Running
 	for _, r := range victims {
-		vt := st.TeamOf(r.Job)
+		vt := r.Team
 		if _, ok := over[vt.Team.Name]; !ok {
 			over[vt.Team.Name] = vt.Usage.GPU - float64(vt.Team.Quota)
 		}

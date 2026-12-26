@@ -17,62 +17,40 @@ import (
 
 // PAIReport says what the PAI converter kept and dropped.
 type PAIReport struct {
-	Jobs         int
-	Tasks        int
-	Kept         int
-	NoGPU        int
-	NoTasks      int
-	BadTimes     int
-	NotFinished  int
-	Teams        int
-	Start        float64
-	GroupTagRows int
+	Jobs        int
+	Tasks       int
+	Kept        int
+	NoGPU       int
+	NoTasks     int
+	BadTimes    int
+	NotFinished int
+	Teams       int
+	Start       float64
 }
 
 // PAIOptions control the Alibaba PAI conversion.
 type PAIOptions struct {
-	// TopTeams keeps the N groups with the most GPU demand as teams and
-	// folds the rest into "other". Zero keeps every group.
+	// TopTeams keeps the N users with the most GPU demand as teams and
+	// folds the rest into "other". Zero keeps every user.
 	TopTeams int
+	// FromDay and Days keep one part of the trace; zero Days keeps the rest.
+	FromDay, Days float64
 }
 
-// ConvertPAI reads pai_job_table.csv, pai_task_table.csv and, when present,
-// pai_group_tag_table.csv from dir (the headers are in separate .header
-// files in the published trace, so the CSVs have none). Each job becomes one
+// ConvertPAI reads pai_job_table.csv and pai_task_table.csv from dir (the
+// headers are in separate .header files in the published trace, so the CSVs
+// have none). Each job becomes one
 // gang job: GPUs is the ceiling of the summed fractional GPU plan over its
 // tasks and instances, CPU and memory are summed the same way, the duration
 // runs from the earliest task start to the latest task end, and the team is
-// the job's group tag (users without a group become their own team).
+// the user: the trace has no organisation, and its group tag marks repeats of
+// the same job rather than people.
 func ConvertPAI(dir string, opt PAIOptions) (*Trace, PAIReport, error) {
 	var rep PAIReport
-	// Group tag: inst_id -> group.
-	groupOf := map[string]string{}
-	if f, err := os.Open(filepath.Join(dir, "pai_group_tag_table.csv")); err == nil {
-		cr := newLooseCSV(f)
-		for {
-			rec, err := cr.Read()
-			if err == io.EOF {
-				break
-			}
-			if err != nil {
-				f.Close()
-				return nil, rep, fmt.Errorf("group tag table: %w", err)
-			}
-			if len(rec) < 4 {
-				continue
-			}
-			rep.GroupTagRows++
-			if rec[3] != "" {
-				groupOf[rec[0]] = rec[3]
-			}
-		}
-		f.Close()
-	}
-
-	// Job table: job_name -> (inst_id, user, status, start, end).
+	// Job table: job_name -> (user, status, start).
 	type jobRow struct {
-		instID, user, status string
-		start                float64
+		user, status string
+		start        float64
 	}
 	jobs := map[string]jobRow{}
 	jf, err := os.Open(filepath.Join(dir, "pai_job_table.csv"))
@@ -98,7 +76,7 @@ func ConvertPAI(dir string, opt PAIOptions) (*Trace, PAIReport, error) {
 			rep.BadTimes++
 			continue
 		}
-		jobs[rec[0]] = jobRow{instID: rec[1], user: rec[2], status: rec[3], start: start}
+		jobs[strings.Clone(rec[0])] = jobRow{user: strings.Clone(rec[2]), status: strings.Clone(rec[3]), start: start}
 	}
 	jf.Close()
 
@@ -132,7 +110,7 @@ func ConvertPAI(dir string, opt PAIOptions) (*Trace, PAIReport, error) {
 		a := aggs[name]
 		if a == nil {
 			a = &agg{start: math.Inf(1)}
-			aggs[name] = a
+			aggs[strings.Clone(name)] = a
 		}
 		a.tasks++
 		inst := pf(rec[2])
@@ -143,7 +121,7 @@ func ConvertPAI(dir string, opt PAIOptions) (*Trace, PAIReport, error) {
 		a.cpu += inst * pf(rec[6]) / 100
 		a.mem += inst * pf(rec[7])
 		if rec[9] != "" && a.gpuType == "" && pf(rec[8]) > 0 {
-			a.gpuType = rec[9]
+			a.gpuType = strings.Clone(rec[9])
 		}
 		st, err1 := strconv.ParseFloat(rec[4], 64)
 		en, err2 := strconv.ParseFloat(rec[5], 64)
@@ -174,12 +152,8 @@ func ConvertPAI(dir string, opt PAIOptions) (*Trace, PAIReport, error) {
 			rep.NotFinished++
 			continue
 		}
-		team := groupOf[jr.instID]
-		if team == "" {
-			team = "user-" + jr.user
-		}
 		j := &model.Job{
-			ID: name, Team: team, User: jr.user,
+			ID: name, Team: jr.user, User: jr.user,
 			GPUs:     int(math.Ceil(a.gpu - 1e-9)),
 			GPUType:  a.gpuType,
 			CPU:      math.Round(a.cpu*100) / 100,
@@ -203,12 +177,24 @@ func ConvertPAI(dir string, opt PAIOptions) (*Trace, PAIReport, error) {
 		j.Submit -= rep.Start
 		j.Estimate = j.Duration
 	}
+	if opt.FromDay > 0 || opt.Days > 0 {
+		to := 0.0
+		if opt.Days > 0 {
+			to = (opt.FromDay + opt.Days) * 86400
+		}
+		t = t.Window(opt.FromDay*86400, to, true)
+	}
 	if opt.TopTeams > 0 {
 		foldTeams(t, opt.TopTeams)
 	}
 	teams := map[string]bool{}
 	for _, j := range t.Jobs {
 		teams[j.Team] = true
+	}
+	// The published names are long random strings; a short index is enough and
+	// keeps the shipped file small.
+	for i, j := range t.Jobs {
+		j.ID = "pai-" + strconv.Itoa(i)
 	}
 	rep.Teams = len(teams)
 	rep.Kept = len(t.Jobs)

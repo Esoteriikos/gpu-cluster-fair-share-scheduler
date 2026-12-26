@@ -215,6 +215,12 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 // checkStarvation flags queued jobs that have waited past the threshold
 // while their team sits below quota. Each job is flagged once.
 func checkStarvation(st *State) {
+	// The threshold is hours, so a look every ten minutes is fine enough, and
+	// a long backlog makes this the most expensive part of a run otherwise.
+	if st.Now-st.lastStarveCheck < 600 {
+		return
+	}
+	st.lastStarveCheck = st.Now
 	for _, ts := range st.TeamList {
 		if len(ts.Queue) == 0 || ts.Usage.GPU >= float64(ts.Team.Quota) {
 			continue
@@ -224,8 +230,7 @@ func checkStarvation(st *State) {
 			if wait <= st.Opts.StarveFloor {
 				continue
 			}
-			if !st.Metrics.starvedFlag[j.ID] && wait > st.Opts.StarveFactor*j.Estimate {
-				st.Metrics.starvedFlag[j.ID] = true
+			if wait > st.Opts.StarveFactor*j.Estimate && j.MarkStarved() {
 				ts.Starved++
 			}
 		}

@@ -12,9 +12,11 @@ const usage = `gpusched: simulate fair-share GPU scheduling policies on cluster 
 
 Usage:
   gpusched simulate  --trace FILE [--cluster FILE] [--scheduler NAME|all] [--out FILE]
+  gpusched idle      --url http://NODE:9400/metrics [--window 30m]
+  gpusched report    results/*.json
   gpusched gen       --out FILE [--teams N] [--jobs N] [--seed N] [--burst]
   gpusched cluster   --from-trace FILE --out FILE [--nodes N] [--gpus-per-node N]
-  gpusched convert   philly --job-log FILE [--machine-list FILE] --out FILE
+  gpusched convert   philly --job-log FILE [--machine-list FILE] [--gpu-util FILE] --out FILE
   gpusched convert   pai --dir DIR --out FILE
   gpusched version
 
@@ -34,6 +36,10 @@ func main() {
 		fmt.Println("gpusched", version)
 	case "simulate":
 		err = runSimulate(os.Args[2:])
+	case "idle":
+		err = runIdle(os.Args[2:])
+	case "report":
+		err = runReport(os.Args[2:])
 	case "gen":
 		err = runGen(os.Args[2:])
 	case "cluster":

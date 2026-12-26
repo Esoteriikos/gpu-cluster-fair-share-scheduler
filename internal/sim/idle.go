@@ -87,7 +87,7 @@ func sampleIdle(st *State) bool {
 			r.flaggedIdle = true
 			st.Metrics.IdleDetections++
 		}
-		if o.Reclaim == "backlog" || o.Reclaim == "over-quota" && st.TeamOf(r.Job).OverQuota() {
+		if o.Reclaim == "backlog" || o.Reclaim == "over-quota" && r.Team.OverQuota() {
 			victims = append(victims, r)
 		}
 	}
@@ -100,7 +100,7 @@ func sampleIdle(st *State) bool {
 			break
 		}
 		// Usage falls as jobs go, so check the quota again.
-		if o.Reclaim == "over-quota" && !st.TeamOf(r.Job).OverQuota() {
+		if o.Reclaim == "over-quota" && !r.Team.OverQuota() {
 			continue
 		}
 		st.Reclaim(r)

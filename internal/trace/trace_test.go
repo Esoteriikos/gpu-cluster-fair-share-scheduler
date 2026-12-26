@@ -142,7 +142,7 @@ func TestConvertPAI(t *testing.T) {
 	j := tr.Jobs[0]
 	// Three workers at half a GPU each need two whole GPUs; the job holds them
 	// from its first task's start to its last task's end.
-	if j.GPUs != 2 || j.CPU != 18 || j.MemGB != 70 || j.Duration != 790 || j.TraceWait != 10 || j.GPUType != "T4" || j.Team != "user-alice" {
+	if j.GPUs != 2 || j.CPU != 18 || j.MemGB != 70 || j.Duration != 790 || j.TraceWait != 10 || j.GPUType != "T4" || j.Team != "alice" {
 		t.Errorf("job = %+v", j)
 	}
 	c, err := PAICluster(dir, 16)
