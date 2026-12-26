@@ -30,9 +30,9 @@ type Options struct {
 	Preempt bool `json:"preempt"`
 
 	// AgingPerHour lowers a job's DRF score by this much per hour waited.
-	// Shares are in units of the cluster (1.0 = whole cluster per unit of
-	// weight), so 0.02 per hour means a day of waiting equals half a
-	// cluster of share.
+	// When weights are quota shares, a weighted share of 1.0 is a team
+	// holding exactly its quota, so 0.02 per hour means a day of waiting
+	// makes up for holding half a quota more than another team.
 	AgingPerHour float64 `json:"aging_per_hour"`
 	// PriorityBoost lowers the score by this much per priority level.
 	PriorityBoost float64 `json:"priority_boost"`
@@ -108,7 +108,8 @@ type candidate struct {
 	score float64
 }
 
-// order returns up to Window candidates in policy order. Within a team the
+// order returns the head job, and with backfill up to Window jobs, in
+// policy order, leaving out teams whose quota blocks their next job. Within a team the
 // queue is already priority-then-submit ordered; across teams FIFO merges
 // by submit time and DRF picks the lowest weighted dominant share, less
 // aging and priority boosts.
@@ -119,7 +120,11 @@ func (p *Policy) order(st *sim.State) []candidate {
 		shares[i] = ts.Share(st.Cap)
 	}
 	var out []candidate
-	for len(out) < p.Opts.Window {
+	window := 1
+	if p.Opts.Backfill {
+		window = p.Opts.Window
+	}
+	for len(out) < window {
 		best := -1
 		bestScore := 0.0
 		for i, ts := range st.TeamList {
@@ -127,6 +132,12 @@ func (p *Policy) order(st *sim.State) []candidate {
 				continue
 			}
 			j := ts.Queue[idx[i]]
+			if p.quotaBlocked(ts, j) {
+				// Submission order holds inside a team, so its later jobs
+				// wait too. Other teams are not affected.
+				idx[i] = len(ts.Queue)
+				continue
+			}
 			var s float64
 			if p.Opts.Order == "fifo" {
 				s = j.Submit
@@ -161,115 +172,107 @@ func (p *Policy) quotaBlocked(ts *sim.TeamState, j *model.Job) bool {
 	return false
 }
 
-// Round implements sim.Scheduler.
+// Round implements sim.Scheduler. Each pass starts at most one job, then
+// ranks again, because starting a job changes its team's share.
 func (p *Policy) Round(st *sim.State) {
-	for guard := 0; guard < 100000; guard++ {
-		cands := p.order(st)
-		if len(cands) == 0 {
-			return
-		}
-		started := false
-		var head *candidate
-		for i := range cands {
-			c := &cands[i]
-			if p.quotaBlocked(c.team, c.job) {
-				continue
-			}
-			if head == nil {
-				if slots, ok := p.place(st, c.job); ok {
-					st.Start(c.job, slots)
-					started = true
-					break
-				}
-				if st.FreeFor(c.job) >= c.job.GPUs {
-					st.BlockedByFragmentation = true
-				}
-				head = c
-				if !p.Opts.Backfill {
-					break
-				}
-				continue
-			}
-			// Behind a blocked head: only with backfill.
-			if p.backfillOK(st, head.job, c.job) {
-				if slots, ok := p.place(st, c.job); ok {
-					st.Start(c.job, slots)
-					started = true
-					break
-				}
-			}
-		}
-		if started {
-			continue
-		}
-		if head != nil && p.Opts.Preempt && p.preemptFor(st, head) {
-			continue
-		}
-		return
+	for p.pass(st) {
 	}
 }
 
-// reservation computes when the head job could start if nothing new were
-// placed: the earliest estimated time enough GPUs of its type are free, and
-// how many will be free then.
-func (p *Policy) reservation(st *sim.State, head *model.Job) (at float64, freeThen int, ok bool) {
-	free := st.FreeFor(head)
-	if free >= head.GPUs {
-		return st.Now, free, true
+func (p *Policy) pass(st *sim.State) bool {
+	cands := p.order(st)
+	if len(cands) == 0 {
+		return false
 	}
-	type rel struct {
+	head := &cands[0]
+	if slots, ok := p.place(st, head.job); ok {
+		st.Start(head.job, slots)
+		return true
+	}
+	if p.Opts.Preempt && p.preemptFor(st, head) {
+		return true
+	}
+	if len(cands) == 1 || st.FreeGPUs == 0 {
+		return false
+	}
+	res := p.reservation(st, head.job)
+	for i := range cands[1:] {
+		c := &cands[i+1]
+		if !p.backfillOK(st, res, head.job, c.job) {
+			continue
+		}
+		if slots, ok := p.place(st, c.job); ok {
+			st.Start(c.job, slots)
+			return true
+		}
+	}
+	return false
+}
+
+// reservation is the earliest time the blocked head job is expected to have
+// enough GPUs, and how many will be free then.
+type reservation struct {
+	at   float64
+	free int
+	ok   bool
+}
+
+func (p *Policy) reservation(st *sim.State, head *model.Job) reservation {
+	free := st.FreeFor(head)
+	type release struct {
 		t float64
 		g int
 	}
-	var rels []rel
+	rels := make([]release, 0, len(st.Running))
 	for _, r := range st.Running {
-		if head.GPUType != "" && r.Job.GPUType != head.GPUType {
-			// Different type: its GPUs are useless to the head unless the
-			// node types match; approximate by node type of the first slot.
-			if st.Cluster.Nodes[r.Slots[0].Node].GPUType != head.GPUType {
-				continue
-			}
+		if !usable(st, r, head) {
+			continue
 		}
-		rels = append(rels, rel{t: r.Start + estimateFor(r), g: r.Job.GPUs})
+		// A job past its estimate could end at any moment.
+		rels = append(rels, release{t: max(st.Now, r.EstimatedEnd()), g: r.Job.GPUs})
 	}
 	sort.Slice(rels, func(a, b int) bool { return rels[a].t < rels[b].t })
-	for _, r := range rels {
+	for i, r := range rels {
 		free += r.g
-		if free >= head.GPUs {
-			return r.t, free, true
+		if free < head.GPUs {
+			continue
 		}
+		// Count everything released at the same moment.
+		for _, more := range rels[i+1:] {
+			if more.t > r.t {
+				break
+			}
+			free += more.g
+		}
+		return reservation{at: r.t, free: free, ok: true}
 	}
-	return 0, 0, false
+	return reservation{}
 }
 
-func estimateFor(r *sim.Running) float64 {
-	// Scale the estimate to the remaining work for restarted jobs.
-	if r.Job.Duration > 0 && r.Remaining != r.Job.Duration {
-		return r.Job.Estimate * r.Remaining / r.Job.Duration
-	}
-	return r.Job.Estimate
+// usable says whether a running job's GPUs are of a type job j can use.
+func usable(st *sim.State, r *sim.Running, j *model.Job) bool {
+	return j.GPUType == "" || st.Cluster.Nodes[r.Slots[0].Node].GPUType == j.GPUType
 }
 
-// backfillOK is the EASY rule: a job may jump the blocked head if it is
-// expected to finish before the head's reservation, or if enough GPUs
-// would still be free at that time after it has taken its own.
-func (p *Policy) backfillOK(st *sim.State, head, j *model.Job) bool {
+// backfillOK is the EASY rule: a job may pass the blocked head if it should
+// finish before the head's reservation, or if the head still has enough
+// GPUs at that time with this job running.
+func (p *Policy) backfillOK(st *sim.State, res reservation, head, j *model.Job) bool {
 	if st.FreeFor(j) < j.GPUs {
 		return false
 	}
-	at, freeThen, ok := p.reservation(st, head)
-	if !ok {
-		return true // the head can never run; do not let it block anyone
+	if head.GPUType != "" && j.GPUType != "" && head.GPUType != j.GPUType {
+		return true // they never compete for the same GPUs
 	}
-	if st.Now+j.Estimate <= at {
-		return true
+	if !res.ok {
+		return false
 	}
-	return freeThen-j.GPUs >= head.GPUs
+	return st.Now+j.Estimate <= res.at || res.free-j.GPUs >= head.GPUs
 }
 
 // preemptFor tries to free GPUs for a head job whose team is below quota by
 // preempting jobs of teams above their quota. Victims are taken lowest
-// priority first, then youngest, never below their team's quota, never in
+// priority first, then youngest, never taking a team below its quota, never in
 // their first MinRuntime seconds, never past MaxPreemptions. Returns true
 // if the head job was started.
 func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
@@ -287,7 +290,7 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 		if st.Now-r.Start < p.Opts.MinRuntime || r.Job.Preemptions() >= p.Opts.MaxPreemptions {
 			continue
 		}
-		if j.GPUType != "" && st.Cluster.Nodes[r.Slots[0].Node].GPUType != j.GPUType {
+		if !usable(st, r, j) {
 			continue
 		}
 		victims = append(victims, r)
@@ -330,11 +333,9 @@ func (p *Policy) preemptFor(st *sim.State, head *candidate) bool {
 	for _, r := range chosen {
 		st.Preempt(r)
 	}
-	if slots, ok := p.place(st, j); ok {
+	slots, ok := p.place(st, j)
+	if ok {
 		st.Start(j, slots)
-		return true
 	}
-	// Placement still failed (type or topology); the freed GPUs go to the
-	// next round rather than being wasted.
-	return true
+	return ok
 }

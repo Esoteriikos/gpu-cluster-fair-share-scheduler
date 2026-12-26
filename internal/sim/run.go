@@ -3,6 +3,7 @@ package sim
 import (
 	"container/heap"
 	"fmt"
+	"math"
 	"math/rand"
 
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/model"
@@ -31,7 +32,11 @@ type Options struct {
 	// means exact estimates.
 	EstimateSigma float64 `json:"estimate_sigma"`
 	Seed          int64   `json:"seed"`
-	Idle          IdleOptions
+	// SpreadPenalty stretches the run of a job that fits on one node but was
+	// placed across several: 0.2 means 20% longer. Zero measures scheduling
+	// alone.
+	SpreadPenalty float64     `json:"spread_penalty"`
+	Idle          IdleOptions `json:"idle"`
 	// MaxJobs stops after this many arrivals; zero means all.
 	MaxJobs int `json:"max_jobs,omitempty"`
 }
@@ -47,8 +52,9 @@ func DefaultOptions() Options {
 type eventKind int
 
 const (
-	evArrival eventKind = iota
-	evCompletion
+	// In the order they are handled at the same instant.
+	evCompletion eventKind = iota
+	evArrival
 	evTick
 )
 
@@ -58,7 +64,6 @@ type event struct {
 	seq  int
 	job  *model.Job
 	run  *Running
-	gen  int
 }
 
 type eventHeap []*event
@@ -69,8 +74,7 @@ func (h eventHeap) Less(i, j int) bool {
 		return h[i].t < h[j].t
 	}
 	if h[i].kind != h[j].kind {
-		// completions before arrivals before ticks at the same instant
-		return h[i].kind > h[j].kind || (h[i].kind == evCompletion)
+		return h[i].kind < h[j].kind
 	}
 	return h[i].seq < h[j].seq
 }
@@ -128,21 +132,22 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 		} else {
 			j.Estimate = j.Duration
 		}
-		if j.GPUs <= st.MaxNodeGPUs() {
-			m.SingleNodeCapable++
-		}
-		assignIdle(j, opts.Idle, rng)
 		push(&event{t: j.Submit, kind: evArrival, job: j})
 	}
 	st.onStart = func(r *Running) {
-		startIdle(r, st.Now)
-		push(&event{t: r.End, kind: evCompletion, run: r, gen: r.gen})
+		push(&event{t: r.End, kind: evCompletion, run: r})
 	}
 	if len(jobs) > 0 {
 		push(&event{t: jobs[0].Submit + opts.Tick, kind: evTick})
+		m.begin(jobs[0].Submit, jobs[len(jobs)-1].Submit)
 	}
 
 	arrivalsLeft := len(jobs)
+	st.onReturn = func(j *model.Job, at float64) {
+		arrivalsLeft++
+		push(&event{t: at, kind: evArrival, job: j})
+	}
+	dirty := false // state changed since the last round
 	for h.Len() > 0 {
 		e := heap.Pop(h).(*event)
 		// Stop ticking once nothing is queued or running and no arrivals remain.
@@ -151,7 +156,6 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 		}
 		m.advance(e.t)
 		st.Now = e.t
-		dirty := false
 		switch e.kind {
 		case evArrival:
 			arrivalsLeft--
@@ -163,7 +167,7 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 			dirty = true
 		case evCompletion:
 			r := e.run
-			if r.gen != e.gen || st.Running[r.Job.ID] != r {
+			if r.dead {
 				break // preempted or reclaimed; stale event
 			}
 			st.complete(r)
@@ -172,25 +176,26 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 			if h.Len() > 0 || st.Queued() > 0 || len(st.Running) > 0 {
 				push(&event{t: st.Now + opts.Tick, kind: evTick})
 			}
-			checkStarvation(st)
-			if sampleIdle(st) {
-				dirty = true
-			}
+			// Aging, reservations and preemption limits move with time, so a
+			// backlog is worth another look even when nothing changed.
 			dirty = dirty || st.Queued() > 0
 		}
 		// Coalesce events at the same instant before scheduling.
-		if h.Len() > 0 && (*h)[0].t == st.Now && (*h)[0].kind != evTick {
-			if dirty {
-				m.snapshot(st)
-			}
+		if h.Len() > 0 && (*h)[0].t == st.Now {
 			continue
 		}
 		if dirty {
-			st.BlockedByFragmentation = false
 			s.Round(st)
 			m.Rounds++
-			if st.BlockedByFragmentation {
-				m.FragmentationBlocks++
+			dirty = false
+		}
+		// Look at the cluster after the round, so a job that just started is
+		// not counted as waiting.
+		if e.kind == evTick {
+			checkStarvation(st)
+			if sampleIdle(st) {
+				s.Round(st)
+				m.Rounds++
 			}
 		}
 		m.snapshot(st)
@@ -217,15 +222,9 @@ func checkStarvation(st *State) {
 		for _, j := range ts.Queue {
 			wait := st.Now - j.Submit
 			if wait <= st.Opts.StarveFloor {
-				break // queue is ordered by submit within a priority; later jobs waited less
-			}
-			if st.Metrics.starvedFlag == nil {
-				st.Metrics.starvedFlag = map[string]bool{}
-			}
-			if st.Metrics.starvedFlag[j.ID] {
 				continue
 			}
-			if wait > st.Opts.StarveFactor*j.Estimate {
+			if !st.Metrics.starvedFlag[j.ID] && wait > st.Opts.StarveFactor*j.Estimate {
 				st.Metrics.starvedFlag[j.ID] = true
 				ts.Starved++
 			}
@@ -234,5 +233,5 @@ func checkStarvation(st *State) {
 }
 
 func lognormal(rng *rand.Rand, sigma float64) float64 {
-	return expf(rng.NormFloat64() * sigma)
+	return math.Exp(rng.NormFloat64() * sigma)
 }

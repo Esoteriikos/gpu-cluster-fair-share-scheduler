@@ -33,7 +33,7 @@ func TestDefaultNVLink(t *testing.T) {
 
 func TestSetTeamsFromDemandSumsToCapacity(t *testing.T) {
 	c := UniformCluster("t", 10, 8, "A100", 4, Defaults{})
-	c.SetTeamsFromDemand(map[string]float64{"a": 1, "b": 1, "c": 1})
+	c.SetTeamsFromDemand(map[string]float64{"a": 1, "b": 1, "c": 1}, nil)
 	sum := 0
 	for _, tm := range c.Teams {
 		sum += tm.Quota
@@ -73,5 +73,22 @@ func TestValidateRejectsBadTopology(t *testing.T) {
 	c = &Cluster{Nodes: []Node{{ID: "n", GPUs: 4}}, Teams: []Team{{Name: "t", Weight: 0}}}
 	if err := c.Validate(); err == nil {
 		t.Fatal("expected error for zero weight")
+	}
+}
+
+func TestQuotaNeverBelowLargestJob(t *testing.T) {
+	c := UniformCluster("t", 10, 8, "", 4, Defaults{})
+	c.SetTeamsFromDemand(map[string]float64{"big": 999, "small": 1}, map[string]int{"big": 32, "small": 16})
+	if c.Teams[0].Quota != 64 || c.Teams[1].Quota != 16 {
+		t.Fatalf("quotas %+v, want big=64 small=16", c.Teams)
+	}
+}
+
+func TestIdleAt(t *testing.T) {
+	j := Job{Idle: []Span{{Start: 10, Len: 5}, {Start: 30, Len: 10}}}
+	for off, want := range map[float64]bool{9: false, 10: true, 14.9: true, 15: false, 30: true, 40: false} {
+		if _, got := j.IdleAt(off); got != want {
+			t.Errorf("IdleAt(%v) = %v, want %v", off, got, want)
+		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/model"
@@ -27,11 +28,13 @@ func runSimulate(args []string) error {
 	gpus := fs.Int("gpus", 0, "when no cluster file: total GPUs (default: sized so mean demand is 70% of capacity)")
 	gpusPerNode := fs.Int("gpus-per-node", 8, "when no cluster file: GPUs per node")
 	estSigma := fs.Float64("estimate-sigma", 0, "log-normal error on duration estimates (0 = exact)")
-	idle := fs.Bool("idle", false, "turn on the synthetic allocated-but-idle model and detector")
-	reclaim := fs.String("reclaim", "over-quota", "idle reclaim policy: none, over-quota, backlog")
-	idleFrac := fs.Float64("idle-frac", 0.2, "fraction of long jobs that go idle once")
-	seed := fs.Int64("seed", 1, "random seed for estimates and idle model")
+	idle := fs.Bool("idle", false, "detect allocated-but-idle GPUs from the idle stretches recorded in the trace")
+	reclaim := fs.String("reclaim", "over-quota", "what to do with idle GPUs when jobs wait: none, over-quota, backlog")
+	idleWindow := fs.Float64("idle-window", 1800, "seconds a GPU must look idle before it is flagged")
+	spread := fs.Float64("spread-penalty", 0, "extra run time for a one-node job split over nodes (0.2 = 20% longer)")
+	seed := fs.Int64("seed", 1, "random seed for estimate errors")
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
+	parallel := fs.Int("parallel", 3, "schedulers to run at once")
 	quiet := fs.Bool("quiet", false, "print only the summary table")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -69,7 +72,11 @@ func runSimulate(args []string) error {
 	opts.Seed = *seed
 	opts.Idle.Enabled = *idle
 	opts.Idle.Reclaim = *reclaim
-	opts.Idle.IdleFrac = *idleFrac
+	opts.Idle.Window = *idleWindow
+	opts.SpreadPenalty = *spread
+	if *idle && !t.HasIdle() {
+		return fmt.Errorf("%s has no recorded idle stretches, so --idle has nothing to read", *tracePath)
+	}
 
 	var names []string
 	if *schedName == "all" {
@@ -77,24 +84,40 @@ func runSimulate(args []string) error {
 	} else {
 		names = strings.Split(*schedName, ",")
 	}
-	var results []*sim.Metrics
-	for _, name := range names {
+	policies := make([]*sched.Policy, len(names))
+	for i, name := range names {
 		po, err := sched.Preset(strings.TrimSpace(name))
 		if err != nil {
 			return err
 		}
 		po.AgingPerHour = *aging
-		// Each run gets its own copy of the jobs: the simulator mutates them.
-		run := cloneTrace(t)
-		started := time.Now()
-		m, err := sim.Run(c, run, sched.New(po), opts)
-		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
+		policies[i] = sched.New(po)
+	}
+	// Runs share nothing but the read-only cluster, so they go in parallel.
+	results := make([]*sim.Metrics, len(names))
+	errs := make([]error, len(names))
+	took := make([]time.Duration, len(names))
+	slots := make(chan struct{}, max(1, *parallel))
+	var wg sync.WaitGroup
+	for i := range policies {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			started := time.Now()
+			results[i], errs[i] = sim.Run(c, cloneTrace(t), policies[i], opts)
+			took[i] = time.Since(started)
+		}()
+	}
+	wg.Wait()
+	for i, name := range names {
+		if errs[i] != nil {
+			return fmt.Errorf("%s: %w", name, errs[i])
 		}
 		if !*quiet {
-			fmt.Printf("ran %-26s in %s\n", name, time.Since(started).Round(time.Millisecond))
+			fmt.Printf("ran %-26s in %s\n", name, took[i].Round(time.Millisecond))
 		}
-		results = append(results, m)
 	}
 	fmt.Println()
 	printSummary(os.Stdout, results)
@@ -147,28 +170,30 @@ func autoCluster(t *trace.Trace, gpus, perNode int) *model.Cluster {
 	}
 	c := model.UniformCluster("auto", gpus/perNode, perNode, "", 16, model.Defaults{})
 	c.Source = "sized from trace demand"
-	c.SetTeamsFromDemand(t.Demand())
+	c.SetTeamsFromDemand(t.Demand(), t.Largest())
 	return c
 }
 
 func printSummary(w io.Writer, rs []*sim.Metrics) {
-	fmt.Fprintf(w, "%-26s %9s %9s %8s %7s %6s %7s %7s %7s %8s %6s\n",
-		"scheduler", "wait p50", "wait p95", "fair sd", "jain", "starve", "util", "busy", "frag", "preempt", "lost h")
+	fmt.Fprintf(w, "%-26s %9s %9s %10s %8s %6s %6s %7s %7s %7s %8s %7s\n",
+		"scheduler", "wait p50", "wait p95", "delay p95", "fair sd", "jain", "starve", "alloc", "useful", "split", "preempt", "lost h")
 	for _, m := range rs {
-		fmt.Fprintf(w, "%-26s %8.1fm %8.1fm %8.3f %7.3f %6d %6.1f%% %6.1f%% %6.1f%% %8d %6.0f\n",
-			m.Scheduler, m.WaitP50Min, m.WaitP95Min, m.FairnessDeviation, m.FairnessJain, m.Starved,
-			m.UtilAllocated*100, m.UtilBusy*100, m.FragmentationFree*100, m.Preemptions, m.LostGPUHours)
+		fmt.Fprintf(w, "%-26s %8.1fm %8.1fm %9.1fm %8.3f %6.3f %6d %6.1f%% %6.1f%% %7d %8d %7.0f\n",
+			m.Scheduler, m.WaitP50Min, m.WaitP95Min, m.DelayP95Min, m.FairnessDeviation, m.FairnessJain, m.Starved,
+			m.UtilAllocated*100, m.UtilUseful*100, m.SplitJobs, m.Preemptions, m.LostGPUHours)
 	}
 	if len(rs) > 0 {
 		m := rs[0]
-		fmt.Fprintf(w, "\n%d jobs, %d GPUs, trace span %.1f days; wait = queue wait, fair sd = time-averaged std dev of weighted dominant shares among teams with a backlog (contended %.0f%% of the time)\n",
-			m.Jobs, m.GPUs, m.TraceSpanH/24, m.ContendedFraction*100)
+		fmt.Fprintf(w, "\n%d jobs on %d GPUs over %.1f days.\n", m.Jobs, m.GPUs, m.TraceSpanH/24)
+		fmt.Fprintln(w, "wait: submit to first start. delay: all time lost, including reruns after preemption.")
+		fmt.Fprintln(w, "fair sd: spread of weighted dominant shares among teams with a backlog, 0 is even.")
+		fmt.Fprintln(w, "alloc/useful: GPU time held, and held by runs that were not thrown away. split: one-node jobs placed on several.")
 		for _, r := range rs {
 			if r.NeverStarted > 0 || r.Dropped > 0 {
 				fmt.Fprintf(w, "%-26s %d jobs never started, %d dropped as larger than the cluster\n", r.Scheduler, r.NeverStarted, r.Dropped)
 			}
 		}
-		if m.Reclaims > 0 || m.Settings.Idle.Enabled {
+		if m.Settings.Idle.Enabled {
 			for _, r := range rs {
 				fmt.Fprintf(w, "%-26s idle: %d detections, %d reclaims (%d false), %.0f GPU-hours recovered of %.0f idle\n",
 					r.Scheduler, r.IdleDetections, r.Reclaims, r.FalseReclaims, r.RecoveredGPUHours, r.IdleGPUHours)
@@ -281,6 +306,9 @@ func convertPhilly(args []string) error {
 	machines := fs.String("machine-list", "", "path to cluster_machine_list (CSV); writes a cluster file next to --out")
 	out := fs.String("out", "", "output compact trace (.csv.gz); required")
 	clusterOut := fs.String("cluster-out", "", "output cluster JSON (default: <out dir>/philly-cluster.json)")
+	util := fs.String("gpu-util", "", "path to cluster_gpu_util (CSV); adds each job's recorded idle stretches")
+	utilBelow := fs.Float64("idle-below", 5, "utilisation percent below which a GPU-minute is idle")
+	idleMin := fs.Int("idle-min", 15, "shortest idle stretch to record, in minutes")
 	rack := fs.Int("rack-size", 16, "nodes per rack (the trace has no rack data)")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -292,6 +320,19 @@ func convertPhilly(args []string) error {
 	t, rep, err := trace.ConvertPhillyFile(*jobLog)
 	if err != nil {
 		return err
+	}
+	if *util != "" {
+		f, err := os.Open(*util)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		u, err := trace.AddPhillyIdle(t, rep.Holds(), f, *utilBelow, *idleMin)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("utilisation: %d rows cover %.0f%% of job time; %d jobs have %d idle stretches, %.0f of %.0f covered GPU-hours\n",
+			u.Rows, 100*float64(u.CoveredMinutes)/float64(u.JobMinutes), u.JobsWithIdle, u.Spans, u.IdleGPUHours, u.CoveredGPUHrs)
 	}
 	if err := t.Save(*out); err != nil {
 		return err
@@ -309,7 +350,7 @@ func convertPhilly(args []string) error {
 		if err != nil {
 			return err
 		}
-		c.SetTeamsFromDemand(t.Demand())
+		c.SetTeamsFromDemand(t.Demand(), t.Largest())
 		if *clusterOut == "" {
 			*clusterOut = filepath.Join(filepath.Dir(*out), "philly-cluster.json")
 		}
@@ -350,7 +391,7 @@ func convertPAI(args []string) error {
 		fmt.Printf("no cluster file written: %v\n", err)
 		return nil
 	}
-	c.SetTeamsFromDemand(t.Demand())
+	c.SetTeamsFromDemand(t.Demand(), t.Largest())
 	if *clusterOut == "" {
 		*clusterOut = filepath.Join(filepath.Dir(*out), "pai-cluster.json")
 	}

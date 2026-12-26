@@ -83,25 +83,41 @@ type Team struct {
 // default and the only mode the level 1 schedulers implement.
 // Durations and times are seconds. Submit is relative to the trace start.
 type Job struct {
-	ID          string  `json:"id"`
-	Team        string  `json:"team"`
-	User        string  `json:"user,omitempty"`
-	GPUs        int     `json:"gpus"`
-	GPUType     string  `json:"gpu_type,omitempty"`
-	CPU         float64 `json:"cpu,omitempty"`
-	MemGB       float64 `json:"mem_gb,omitempty"`
-	Priority    int     `json:"priority"`
-	Submit      float64 `json:"submit_s"`
-	Duration    float64 `json:"duration_s"`
-	Estimate    float64 `json:"estimate_s"`
-	Gang        bool    `json:"gang"`
-	Status      string  `json:"status,omitempty"`
-	TraceNodes  int     `json:"trace_nodes,omitempty"`
-	TraceWait   float64 `json:"trace_wait_s,omitempty"`
-	ActiveFrac  float64 `json:"active_frac,omitempty"`
-	IdleStart   float64 `json:"idle_start_s,omitempty"`
-	IdleLength  float64 `json:"idle_len_s,omitempty"`
+	ID         string  `json:"id"`
+	Team       string  `json:"team"`
+	User       string  `json:"user,omitempty"`
+	GPUs       int     `json:"gpus"`
+	GPUType    string  `json:"gpu_type,omitempty"`
+	CPU        float64 `json:"cpu,omitempty"`
+	MemGB      float64 `json:"mem_gb,omitempty"`
+	Priority   int     `json:"priority"`
+	Submit     float64 `json:"submit_s"`
+	Duration   float64 `json:"duration_s"`
+	Estimate   float64 `json:"estimate_s"`
+	Gang       bool    `json:"gang"`
+	Status     string  `json:"status,omitempty"`
+	TraceNodes int     `json:"trace_nodes,omitempty"`
+	TraceWait  float64 `json:"trace_wait_s,omitempty"`
+	// Idle lists the stretches of the run, as offsets from its start, in
+	// which every GPU the job held was recorded as unused. Sorted, disjoint.
+	Idle        []Span `json:"idle,omitempty"`
 	preemptions int
+}
+
+// Span is a stretch of a job's run: offset from the run's start and length,
+// both in seconds.
+type Span struct {
+	Start float64 `json:"start_s"`
+	Len   float64 `json:"len_s"`
+}
+
+// IdleAt returns the idle span covering offset off, if any.
+func (j *Job) IdleAt(off float64) (Span, bool) {
+	i := sort.Search(len(j.Idle), func(i int) bool { return j.Idle[i].Start+j.Idle[i].Len > off })
+	if i < len(j.Idle) && j.Idle[i].Start <= off {
+		return j.Idle[i], true
+	}
+	return Span{}, false
 }
 
 // Request is the job's resource vector, filling CPU and memory from the
@@ -295,8 +311,10 @@ func DefaultNVLink(gpus int) [][]int {
 
 // SetTeamsFromDemand sets team quotas in proportion to each team's share of
 // demand (a map of team name to GPU-seconds), rounded so the quotas sum to the
-// cluster's GPU count. Weights equal the quota share.
-func (c *Cluster) SetTeamsFromDemand(demand map[string]float64) {
+// cluster's GPU count. Weights equal the quota share. largest is each team's
+// biggest single job: a quota is never set below it, because a hard quota
+// smaller than a job would keep that job waiting forever.
+func (c *Cluster) SetTeamsFromDemand(demand map[string]float64, largest map[string]int) {
 	names := make([]string, 0, len(demand))
 	total := 0.0
 	for n, d := range demand {
@@ -313,18 +331,31 @@ func (c *Cluster) SetTeamsFromDemand(demand map[string]float64) {
 		if q < 1 {
 			q = 1
 		}
+		if q < largest[n] {
+			q = largest[n]
+		}
 		assigned += q
 		c.Teams = append(c.Teams, Team{Name: n, Quota: q, Weight: share})
 	}
-	// Fix rounding so quotas sum to capacity, adjusting the largest team.
-	if len(c.Teams) > 0 && assigned != cap {
-		big := 0
+	// Make the quotas sum to capacity by moving one GPU at a time to or from
+	// the team furthest above its largest job.
+	for len(c.Teams) > 0 && assigned != cap {
+		best, slack := -1, 0
 		for i := range c.Teams {
-			if c.Teams[i].Quota > c.Teams[big].Quota {
-				big = i
+			if s := c.Teams[i].Quota - largest[c.Teams[i].Name]; best < 0 || s > slack {
+				best, slack = i, s
 			}
 		}
-		c.Teams[big].Quota += cap - assigned
+		if assigned < cap {
+			c.Teams[best].Quota++
+			assigned++
+			continue
+		}
+		if slack <= 0 || c.Teams[best].Quota <= 1 {
+			break // the largest jobs alone exceed the cluster; leave quotas over capacity
+		}
+		c.Teams[best].Quota--
+		assigned--
 	}
 	// Weights as quota shares, so they are consistent with the rounded quotas.
 	for i := range c.Teams {

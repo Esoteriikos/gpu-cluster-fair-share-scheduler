@@ -3,8 +3,6 @@ package sim
 import (
 	"math"
 	"sort"
-
-	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/model"
 )
 
 // TeamMetrics is the per-team result.
@@ -17,7 +15,7 @@ type TeamMetrics struct {
 	WaitP50Min      float64 `json:"wait_p50_min"`
 	WaitP95Min      float64 `json:"wait_p95_min"`
 	WaitMeanMin     float64 `json:"wait_mean_min"`
-	TurnaroundP95H  float64 `json:"turnaround_p95_h"`
+	DelayP95Min     float64 `json:"delay_p95_min"`
 	Starved         int     `json:"starved"`
 	Preempted       int     `json:"preempted"`
 	Reclaimed       int     `json:"reclaimed"`
@@ -44,10 +42,14 @@ type Metrics struct {
 	// duration, the shortest the makespan could be.
 	TraceSpanH float64 `json:"trace_span_h"`
 
-	WaitP50Min     float64 `json:"wait_p50_min"`
-	WaitP95Min     float64 `json:"wait_p95_min"`
-	WaitMeanMin    float64 `json:"wait_mean_min"`
-	TurnaroundP95H float64 `json:"turnaround_p95_h"`
+	// Wait is submit to first start. Delay is everything a job lost against
+	// running at once: queueing, reruns after preemption, slow placement.
+	WaitP50Min   float64 `json:"wait_p50_min"`
+	WaitP95Min   float64 `json:"wait_p95_min"`
+	WaitMeanMin  float64 `json:"wait_mean_min"`
+	DelayP50Min  float64 `json:"delay_p50_min"`
+	DelayP95Min  float64 `json:"delay_p95_min"`
+	DelayMeanMin float64 `json:"delay_mean_min"`
 
 	// Fairness: time-averaged standard deviation of weighted dominant
 	// shares over teams with a backlog, and Jain's index of the same.
@@ -58,17 +60,22 @@ type Metrics struct {
 
 	Starved int `json:"starvation_events"`
 
-	// Utilisation: allocated GPU-time over capacity GPU-time across the
-	// makespan; Busy subtracts idle stretches.
+	// Utilisation is measured from the first submit to the last, so the tail
+	// of a few long jobs does not dilute it. Useful leaves out GPU time that
+	// preemption threw away; Busy leaves out recorded idle stretches.
 	UtilAllocated float64 `json:"util_allocated"`
+	UtilUseful    float64 `json:"util_useful"`
 	UtilBusy      float64 `json:"util_busy"`
-	// Fragmentation: time-averaged fraction of free GPUs that sit on
-	// partly used nodes, and rounds where the head job had enough free GPUs
-	// in total but no placement.
-	FragmentationFree   float64 `json:"fragmentation_free_on_partial_nodes"`
-	FragmentationBlocks int     `json:"fragmentation_blocked_rounds"`
-	MultiNodePlacements int     `json:"multi_node_placements"`
-	SingleNodeCapable   int     `json:"single_node_capable_jobs"`
+	// Fragmentation: time-averaged fraction of free GPUs that sit on partly
+	// used nodes.
+	FragmentationFree float64 `json:"fragmentation_free_on_partial_nodes"`
+	// Placements counts starts. SplitJobs fit on one node but got several,
+	// CrossDomainJobs fit in one NVLink domain but straddled two on a node,
+	// CrossRackJobs spanned racks.
+	Placements      int `json:"placements"`
+	SplitJobs       int `json:"split_jobs"`
+	CrossDomainJobs int `json:"cross_domain_jobs"`
+	CrossRackJobs   int `json:"cross_rack_jobs"`
 
 	Preemptions  int     `json:"preemptions"`
 	LostGPUHours float64 `json:"lost_gpu_hours"`
@@ -85,50 +92,48 @@ type Metrics struct {
 	Settings Options       `json:"settings"`
 
 	// internal accumulators
-	allocInt     float64 // allocated GPUs integrated over time
-	busyInt      float64
-	fragInt      float64
-	fragTime     float64
-	fairDevInt   float64
-	fairJainInt  float64
-	fairTime     float64
-	placements   int
-	lastT        float64
-	curAlloc     int
-	curIdle      int
-	curFrag      float64
-	curFragValid bool
-	curDev       float64
-	curJain      float64
-	curContended bool
-	remaining    map[string]float64
-	starvedFlag  map[string]bool
+	windowStart, windowEnd float64
+	allocInt, busyInt      float64 // GPUs integrated over the submit window
+	idleInt                float64 // idle allocated GPUs over the whole run
+	lostInWindow           float64
+	fragInt, fragTime      float64
+	fairDevInt             float64
+	fairJainInt, fairTime  float64
+	lastT                  float64
+	curAlloc, curIdle      int
+	curFrag                float64
+	curFragValid           bool
+	curDev, curJain        float64
+	curContended           bool
+	starvedFlag            map[string]bool
 }
 
-func newMetrics() *Metrics {
-	return &Metrics{remaining: map[string]float64{}}
-}
+func newMetrics() *Metrics { return &Metrics{starvedFlag: map[string]bool{}} }
 
-func (m *Metrics) recordStart(j *model.Job, r *Running, wait float64) {}
+func (m *Metrics) begin(first, last float64) {
+	m.windowStart, m.windowEnd, m.lastT = first, last, first
+}
 
 // advance integrates the current state over [lastT, now].
 func (m *Metrics) advance(now float64) {
 	dt := now - m.lastT
 	if dt <= 0 {
-		m.lastT = now
 		return
 	}
-	m.allocInt += float64(m.curAlloc) * dt
-	m.busyInt += float64(m.curAlloc-m.curIdle) * dt
-	if m.curFragValid {
-		m.fragInt += m.curFrag * dt
-		m.fragTime += dt
+	if in := min(now, m.windowEnd) - m.lastT; in > 0 {
+		m.allocInt += float64(m.curAlloc) * in
+		m.busyInt += float64(m.curAlloc-m.curIdle) * in
+		if m.curFragValid {
+			m.fragInt += m.curFrag * in
+			m.fragTime += in
+		}
+		if m.curContended {
+			m.fairDevInt += m.curDev * in
+			m.fairJainInt += m.curJain * in
+			m.fairTime += in
+		}
 	}
-	if m.curContended {
-		m.fairDevInt += m.curDev * dt
-		m.fairJainInt += m.curJain * dt
-		m.fairTime += dt
-	}
+	m.idleInt += float64(m.curIdle) * dt
 	m.lastT = now
 }
 
@@ -136,9 +141,11 @@ func (m *Metrics) advance(now float64) {
 func (m *Metrics) snapshot(st *State) {
 	m.curAlloc = st.Cluster.TotalGPUs() - st.FreeGPUs
 	idle := 0
-	for _, r := range st.Running {
-		if r.IdleFrom > 0 && st.Now >= r.IdleFrom && st.Now < r.IdleTo {
-			idle += r.Job.GPUs
+	if st.Opts.Idle.Enabled {
+		for _, r := range st.Running {
+			if _, ok := r.Job.IdleAt(r.offset(st.Now)); ok {
+				idle += r.Job.GPUs
+			}
 		}
 	}
 	m.curIdle = idle
@@ -218,13 +225,14 @@ func mean(xs []float64) float64 {
 
 // finish turns accumulators into the reported numbers.
 func (m *Metrics) finish(st *State, jobsByTeam map[string]int, demandByTeam map[string]float64) {
-	m.MakespanH = st.Now / 3600
-	capTime := float64(st.Cluster.TotalGPUs()) * st.Now
-	if capTime > 0 {
+	m.MakespanH = (st.Now - m.windowStart) / 3600
+	window := m.windowEnd - m.windowStart
+	if capTime := float64(st.Cluster.TotalGPUs()) * window; capTime > 0 {
 		m.UtilAllocated = m.allocInt / capTime
+		m.UtilUseful = (m.allocInt - m.lostInWindow) / capTime
 		m.UtilBusy = m.busyInt / capTime
 	}
-	m.IdleGPUHours = (m.allocInt - m.busyInt) / 3600
+	m.IdleGPUHours = m.idleInt / 3600
 	if m.fragTime > 0 {
 		m.FragmentationFree = m.fragInt / m.fragTime
 	}
@@ -234,30 +242,32 @@ func (m *Metrics) finish(st *State, jobsByTeam map[string]int, demandByTeam map[
 	} else {
 		m.FairnessJain = 1
 	}
-	if st.Now > 0 {
-		m.ContendedFraction = m.fairTime / st.Now
+	if window > 0 {
+		m.ContendedFraction = m.fairTime / window
 	}
-	var allWaits, allTurn []float64
+	var allWaits, allDelays []float64
 	for _, ts := range st.TeamList {
 		tm := TeamMetrics{
 			Team: ts.Team.Name, Quota: ts.Team.Quota, Weight: ts.Team.Weight,
 			Jobs: jobsByTeam[ts.Team.Name], Finished: ts.Finished,
 			WaitP50Min: percentile(ts.Waits, 0.5) / 60, WaitP95Min: percentile(ts.Waits, 0.95) / 60,
-			WaitMeanMin: mean(ts.Waits) / 60, TurnaroundP95H: percentile(ts.Turnaround, 0.95) / 3600,
+			WaitMeanMin: mean(ts.Waits) / 60, DelayP95Min: percentile(ts.Delays, 0.95) / 60,
 			Starved: ts.Starved, Preempted: ts.Preempted, Reclaimed: ts.Reclaimed,
 			GPUHoursUsed: ts.GPUSeconds / 3600, GPUHoursDemand: demandByTeam[ts.Team.Name] / 3600,
 		}
-		if st.Now > 0 {
-			tm.MeanGPUsHeld = ts.GPUSeconds / st.Now
+		if m.MakespanH > 0 {
+			tm.MeanGPUsHeld = ts.GPUSeconds / 3600 / m.MakespanH
 			tm.ShareOfCapacity = tm.MeanGPUsHeld / float64(st.Cluster.TotalGPUs())
 		}
 		m.Teams = append(m.Teams, tm)
 		m.Starved += ts.Starved
 		allWaits = append(allWaits, ts.Waits...)
-		allTurn = append(allTurn, ts.Turnaround...)
+		allDelays = append(allDelays, ts.Delays...)
 	}
 	m.WaitP50Min = percentile(allWaits, 0.5) / 60
 	m.WaitP95Min = percentile(allWaits, 0.95) / 60
 	m.WaitMeanMin = mean(allWaits) / 60
-	m.TurnaroundP95H = percentile(allTurn, 0.95) / 3600
+	m.DelayP50Min = percentile(allDelays, 0.5) / 60
+	m.DelayP95Min = percentile(allDelays, 0.95) / 60
+	m.DelayMeanMin = mean(allDelays) / 60
 }

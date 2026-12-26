@@ -43,7 +43,13 @@ type PhillyReport struct {
 	StillRunning int
 	ZeroDuration int
 	Start        time.Time
+
+	// holds is which GPUs each job held when, per machine, for AddPhillyIdle.
+	holds map[string][]hold
 }
+
+// Holds returns the per-machine GPU holds, for AddPhillyIdle.
+func (r *PhillyReport) Holds() map[string][]hold { return r.holds }
 
 const phillyTime = "2006-01-02 15:04:05"
 
@@ -61,7 +67,7 @@ func ConvertPhilly(r io.Reader) (*Trace, PhillyReport, error) {
 	type parsed struct {
 		job    *model.Job
 		submit time.Time
-		start  time.Time
+		holds  map[string][]hold
 	}
 	var kept []parsed
 	for _, pj := range raw {
@@ -78,6 +84,7 @@ func ConvertPhilly(r io.Reader) (*Trace, PhillyReport, error) {
 		gpus := 0
 		nodes := 0
 		var firstStart time.Time
+		held := map[string][]hold{}
 		bad := false
 		running := false
 		for i, a := range pj.Attempts {
@@ -106,14 +113,24 @@ func ConvertPhilly(r io.Reader) (*Trace, PhillyReport, error) {
 				bad = true
 				break
 			}
-			if d := en.Sub(st).Seconds(); d > 0 {
-				dur += d
-			}
 			g := 0
 			ips := map[string]bool{}
 			for _, d := range a.Detail {
 				g += len(d.GPUs)
 				ips[d.IP] = true
+				h := hold{
+					start: int32(st.Sub(phillyEpoch).Minutes()), end: int32(en.Sub(phillyEpoch).Minutes()),
+					offset: int32(dur / 60),
+				}
+				for _, name := range d.GPUs {
+					if i, err := strconv.Atoi(strings.TrimPrefix(name, "gpu")); err == nil && i < 8 {
+						h.gpus |= 1 << i
+					}
+				}
+				held[d.IP] = append(held[d.IP], h)
+			}
+			if d := en.Sub(st).Seconds(); d > 0 {
+				dur += d
 			}
 			if g > gpus {
 				gpus = g
@@ -143,7 +160,7 @@ func ConvertPhilly(r io.Reader) (*Trace, PhillyReport, error) {
 		if w := firstStart.Sub(sub).Seconds(); w > 0 {
 			j.TraceWait = math.Round(w)
 		}
-		kept = append(kept, parsed{job: j, submit: sub, start: firstStart})
+		kept = append(kept, parsed{job: j, submit: sub, holds: held})
 	}
 	if len(kept) == 0 {
 		return nil, rep, fmt.Errorf("no usable jobs in log")
@@ -157,7 +174,22 @@ func ConvertPhilly(r io.Reader) (*Trace, PhillyReport, error) {
 		t.Jobs = append(t.Jobs, p.job)
 	}
 	rep.Kept = len(t.Jobs)
+	// Stable against the order above, so index i of kept is not job i after
+	// this sort; look holds up by job.
 	t.Sort()
+	index := make(map[*model.Job]int32, len(t.Jobs))
+	for i, j := range t.Jobs {
+		index[j] = int32(i)
+	}
+	rep.holds = map[string][]hold{}
+	for _, p := range kept {
+		for machine, hs := range p.holds {
+			for _, h := range hs {
+				h.job = index[p.job]
+				rep.holds[machine] = append(rep.holds[machine], h)
+			}
+		}
+	}
 	return t, rep, nil
 }
 
