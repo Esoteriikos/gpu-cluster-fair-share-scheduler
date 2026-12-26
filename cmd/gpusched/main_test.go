@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/dcgm"
+	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/sched"
 )
 
 // The README's quickstart on the shipped traces, cut to a few days.
@@ -27,8 +28,8 @@ func TestSimulateAndReportOnShippedTraces(t *testing.T) {
 				t.Errorf("summary lacks a scheduler:\n%s", text)
 			}
 			table := capture(t, func() error { return runReport([]string{out}) })
-			if strings.Count(table, "\n| `") != 5 {
-				t.Errorf("report should have five rows:\n%s", table)
+			if strings.Count(table, "\n| `") != len(sched.PresetNames()) {
+				t.Errorf("report should have a row per scheduler:\n%s", table)
 			}
 		})
 	}
