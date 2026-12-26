@@ -281,6 +281,21 @@ func (t *Trace) Window(from, to float64, rebase bool) *Trace {
 	return out
 }
 
+// Repeat returns the jobs n times over, each copy shifted by some seconds.
+func (t *Trace) Repeat(n int, shift float64) *Trace {
+	out := &Trace{Source: t.Source, Jobs: make([]*model.Job, 0, n*len(t.Jobs))}
+	for i := range n {
+		for _, j := range t.Jobs {
+			c := *j
+			c.ID = fmt.Sprintf("%s.%d", j.ID, i)
+			c.Submit += float64(i) * shift
+			out.Jobs = append(out.Jobs, &c)
+		}
+	}
+	out.Sort()
+	return out
+}
+
 // Stats summarises a trace for printing.
 type Stats struct {
 	Jobs      int

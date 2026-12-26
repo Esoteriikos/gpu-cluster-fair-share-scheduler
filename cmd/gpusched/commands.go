@@ -41,6 +41,7 @@ func runSimulate(args []string) error {
 	maxLoss := fs.Duration("max-loss", 0, "never stop a job that would waste more than this per GPU (0 = no limit)")
 	mtbf := fs.Duration("node-mtbf", 0, "mean time between failures of one node (0 = nodes never fail)")
 	repair := fs.Duration("node-repair", 4*time.Hour, "how long a failed node stays down")
+	copies := fs.Int("copies", 1, "with a cluster file: replay the jobs this many times over, a few minutes apart, on as many times the nodes")
 	seed := fs.Int64("seed", 1, "random seed for estimate errors")
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
@@ -80,6 +81,10 @@ func runSimulate(args []string) error {
 		c, err = model.LoadCluster(*clusterPath)
 		if err != nil {
 			return err
+		}
+		if *copies > 1 {
+			t, c = t.Repeat(*copies, 211), c.Repeat(*copies)
+			c.SetTeamsFromDemand(t.Demand(), t.Largest())
 		}
 		if *load > 0 {
 			c = c.Shrink(int(meanDemand(t) / *load))

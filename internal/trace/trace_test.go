@@ -153,3 +153,22 @@ func TestConvertPAI(t *testing.T) {
 		t.Errorf("cluster has %d nodes, %d GPUs, want 2 and 10", len(c.Nodes), c.TotalGPUs())
 	}
 }
+
+func TestRepeat(t *testing.T) {
+	tr := &Trace{Jobs: []*model.Job{{ID: "a", Submit: 0, GPUs: 1, Duration: 10}, {ID: "b", Submit: 100, GPUs: 2, Duration: 10}}}
+	got := tr.Repeat(2, 30)
+	var ids []string
+	for _, j := range got.Jobs {
+		ids = append(ids, j.ID)
+	}
+	if want := "a.0 a.1 b.0 b.1"; strings.Join(ids, " ") != want {
+		t.Errorf("jobs %v, want %s", ids, want)
+	}
+	if got.Jobs[1].Submit != 30 || tr.Jobs[0].ID != "a" {
+		t.Errorf("second copy at %v, original now %q", got.Jobs[1].Submit, tr.Jobs[0].ID)
+	}
+	c := (&model.Cluster{Nodes: []model.Node{{ID: "n", GPUs: 8, Rack: "r"}}}).Repeat(3)
+	if c.TotalGPUs() != 24 || c.Nodes[2].ID != "n.2" || c.Nodes[2].Rack != "r.2" {
+		t.Errorf("cluster %+v", c.Nodes)
+	}
+}
