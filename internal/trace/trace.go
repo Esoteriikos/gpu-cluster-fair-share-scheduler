@@ -3,12 +3,13 @@
 //
 // Compact format (header row required, .gz suffix means gzip):
 //
-//	id,team,user,submit_s,gpus,duration_s,gpu_type,cpu,mem_gb,priority,status,trace_nodes,trace_wait_s
+//	id,team,user,submit_s,gpus,duration_s,gpu_type,cpu,mem_gb,priority,status,trace_nodes,trace_wait_s,idle
 //
 // submit_s is seconds since the trace start. duration_s is the time the job
 // held its GPUs in the original trace. trace_nodes and trace_wait_s record
 // what the original scheduler did, for comparison; they are not inputs to
-// the simulated schedulers.
+// the simulated schedulers. idle lists recorded idle stretches as
+// start:length pairs in seconds from the job's start, separated by ";".
 package trace
 
 import (
@@ -25,7 +26,7 @@ import (
 )
 
 // Header is the compact CSV header.
-var Header = []string{"id", "team", "user", "submit_s", "gpus", "duration_s", "gpu_type", "cpu", "mem_gb", "priority", "status", "trace_nodes", "trace_wait_s"}
+var Header = []string{"id", "team", "user", "submit_s", "gpus", "duration_s", "gpu_type", "cpu", "mem_gb", "priority", "status", "trace_nodes", "trace_wait_s", "idle"}
 
 // Trace is a list of jobs sorted by submit time plus where they came from.
 type Trace struct {
@@ -123,6 +124,9 @@ func Read(r io.Reader) (*Trace, error) {
 		if fail != nil {
 			return nil, fail
 		}
+		if j.Idle, err = parseSpans(get(rec, "idle")); err != nil {
+			return nil, fmt.Errorf("line %d column idle: %w", line, err)
+		}
 		j.GPUs = int(gpus)
 		j.Priority = int(prio)
 		j.TraceNodes = int(nodes)
@@ -176,7 +180,7 @@ func (t *Trace) Write(w io.Writer) error {
 			j.ID, j.Team, j.User,
 			ftoa(j.Submit), strconv.Itoa(j.GPUs), ftoa(j.Duration),
 			j.GPUType, ftoa(j.CPU), ftoa(j.MemGB), strconv.Itoa(j.Priority),
-			j.Status, strconv.Itoa(j.TraceNodes), ftoa(j.TraceWait),
+			j.Status, strconv.Itoa(j.TraceNodes), ftoa(j.TraceWait), formatSpans(j.Idle),
 		}
 		if err := cw.Write(rec); err != nil {
 			return err
@@ -184,6 +188,53 @@ func (t *Trace) Write(w io.Writer) error {
 	}
 	cw.Flush()
 	return cw.Error()
+}
+
+func parseSpans(s string) ([]model.Span, error) {
+	if s == "" {
+		return nil, nil
+	}
+	var out []model.Span
+	for _, part := range strings.Split(s, ";") {
+		a, b, ok := strings.Cut(part, ":")
+		start, err1 := strconv.ParseFloat(a, 64)
+		length, err2 := strconv.ParseFloat(b, 64)
+		if !ok || err1 != nil || err2 != nil || length <= 0 {
+			return nil, fmt.Errorf("bad span %q", part)
+		}
+		if n := len(out); n > 0 && start < out[n-1].Start+out[n-1].Len {
+			return nil, fmt.Errorf("span %q overlaps the one before", part)
+		}
+		out = append(out, model.Span{Start: start, Len: length})
+	}
+	return out, nil
+}
+
+func formatSpans(spans []model.Span) string {
+	parts := make([]string, len(spans))
+	for i, s := range spans {
+		parts[i] = ftoa(s.Start) + ":" + ftoa(s.Len)
+	}
+	return strings.Join(parts, ";")
+}
+
+// HasIdle reports whether the trace carries recorded idle stretches.
+func (t *Trace) HasIdle() bool {
+	for _, j := range t.Jobs {
+		if len(j.Idle) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// Largest returns the GPU count of each team's biggest job.
+func (t *Trace) Largest() map[string]int {
+	m := map[string]int{}
+	for _, j := range t.Jobs {
+		m[j.Team] = max(m[j.Team], j.GPUs)
+	}
+	return m
 }
 
 func ftoa(v float64) string {

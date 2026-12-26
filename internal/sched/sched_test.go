@@ -1,0 +1,336 @@
+package sched_test
+
+import (
+	"math"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/model"
+	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/sched"
+	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/sim"
+	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/trace"
+)
+
+const minute = 60.0
+
+// recorder wraps a policy and notes when and where each job first started.
+type recorder struct {
+	sim.Scheduler
+	start map[string]float64
+	slots map[string][]sim.Slot
+}
+
+func (r *recorder) Round(st *sim.State) {
+	r.Scheduler.Round(st)
+	for id, run := range st.Running {
+		if _, ok := r.start[id]; !ok {
+			r.start[id] = run.Start
+			r.slots[id] = run.Slots
+		}
+	}
+}
+
+func cluster(nodes, perNode int, teams ...model.Team) *model.Cluster {
+	c := model.UniformCluster("toy", nodes, perNode, "", 2, model.Defaults{})
+	c.Teams = teams
+	return c
+}
+
+// job times are in minutes to keep the hand-worked schedules readable.
+func job(id, team string, submit float64, gpus int, dur float64) *model.Job {
+	return &model.Job{ID: id, Team: team, Submit: submit * minute, GPUs: gpus, Duration: dur * minute}
+}
+
+func run(t *testing.T, c *model.Cluster, name string, edit func(*sched.Options, *sim.Options), jobs ...*model.Job) (*sim.Metrics, *recorder) {
+	t.Helper()
+	po, err := sched.Preset(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	so := sim.DefaultOptions()
+	if edit != nil {
+		edit(&po, &so)
+	}
+	tr := &trace.Trace{Jobs: jobs}
+	tr.Sort()
+	rec := &recorder{Scheduler: sched.New(po), start: map[string]float64{}, slots: map[string][]sim.Slot{}}
+	m, err := sim.Run(c, tr, rec, so)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Completed+m.NeverStarted+m.Dropped != len(jobs) {
+		t.Fatalf("%d completed + %d never started + %d dropped != %d jobs", m.Completed, m.NeverStarted, m.Dropped, len(jobs))
+	}
+	return m, rec
+}
+
+func (r *recorder) want(t *testing.T, starts map[string]float64) {
+	t.Helper()
+	for id, w := range starts {
+		got, ok := r.start[id]
+		if !ok || math.Abs(got-w*minute) > 1e-6 {
+			t.Errorf("job %s started at minute %v (started=%v), want %v", id, got/minute, ok, w)
+		}
+	}
+}
+
+// Four GPUs, two each. Team a's second job must wait for its quota although
+// b's GPUs are free the whole time; DRF lets a borrow them at once.
+func TestHardQuotaLeavesFreeGPUsUnused(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	jobs := func() []*model.Job {
+		return []*model.Job{job("a1", "a", 0, 2, 10), job("a2", "a", 0, 2, 10)}
+	}
+	m, r := run(t, c, "fifo", nil, jobs()...)
+	r.want(t, map[string]float64{"a1": 0, "a2": 10})
+	if m.WaitP95Min != 9.5 { // waits 0 and 10: p95 interpolates to 9.5
+		t.Errorf("wait p95 = %v, want 9.5", m.WaitP95Min)
+	}
+	_, r = run(t, c, "drf", nil, jobs()...)
+	r.want(t, map[string]float64{"a1": 0, "a2": 0})
+}
+
+// A team stuck at its quota must not hold up another team that is not.
+func TestQuotaBlockedTeamDoesNotBlockOthers(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	var jobs []*model.Job
+	for i := 0; i < 100; i++ {
+		jobs = append(jobs, job("a"+string(rune('0'+i/10))+string(rune('0'+i%10)), "a", 0, 2, 1))
+	}
+	jobs = append(jobs, job("b1", "b", 1, 2, 5))
+	_, r := run(t, c, "fifo", nil, jobs...)
+	r.want(t, map[string]float64{"b1": 1})
+}
+
+// Team a fills the cluster and queues more; b arrives later. When GPUs free
+// up, DRF serves b (share 0) before a's older jobs. FIFO order would not.
+func TestDRFServesTheTeamWithTheSmallerShare(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	jobs := []*model.Job{
+		job("a1", "a", 0, 2, 10), job("a2", "a", 0, 2, 20), job("a3", "a", 1, 2, 10), job("b1", "b", 2, 2, 10),
+	}
+	_, r := run(t, c, "drf", nil, jobs...)
+	r.want(t, map[string]float64{"b1": 10, "a3": 20})
+}
+
+// With enough aging, the hour a3 has waited outranks b's smaller share.
+func TestAgingLetsALongWaitWin(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	jobs := []*model.Job{
+		job("a1", "a", 0, 2, 60), job("a2", "a", 0, 2, 120), job("a3", "a", 1, 2, 10), job("b1", "b", 58, 2, 10),
+	}
+	_, r := run(t, c, "drf", func(p *sched.Options, _ *sim.Options) { p.AgingPerHour = 2 }, jobs...)
+	r.want(t, map[string]float64{"a3": 60, "b1": 70})
+}
+
+// big needs all four GPUs and can start at minute 10. "short" ends by then
+// and may pass it; "long" would push it back and may not.
+func TestBackfillNeverDelaysTheReservedJob(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 4, Weight: 1})
+	jobs := func() []*model.Job {
+		return []*model.Job{
+			job("first", "a", 0, 2, 10), job("big", "a", 1, 4, 10), job("long", "a", 2, 1, 30), job("short", "a", 3, 1, 5),
+		}
+	}
+	_, r := run(t, c, "drf-topo-backfill", nil, jobs()...)
+	r.want(t, map[string]float64{"first": 0, "short": 3, "big": 10, "long": 20})
+	_, r = run(t, c, "drf-topo", nil, jobs()...)
+	r.want(t, map[string]float64{"big": 10, "long": 20, "short": 20})
+}
+
+// Team a borrows the whole cluster. b asks for its quota at minute 30 and
+// gets it by preempting a's youngest job, which restarts and pays for it.
+func TestPreemptionReturnsAQuota(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	jobs := []*model.Job{
+		job("a1", "a", 0, 2, 60), job("a2", "a", 1, 2, 60), job("b1", "b", 30, 2, 10),
+	}
+	m, r := run(t, c, "drf-topo-backfill-preempt", nil, jobs...)
+	r.want(t, map[string]float64{"a1": 0, "a2": 1, "b1": 30})
+	if m.Preemptions != 1 {
+		t.Fatalf("preemptions = %d, want 1", m.Preemptions)
+	}
+	if want := 29.0 * 2 / 60; math.Abs(m.LostGPUHours-want) > 1e-9 {
+		t.Errorf("lost %v GPU-hours, want %v", m.LostGPUHours, want)
+	}
+	// a2 reruns from minute 40 to 100: 100 - 1 submitted - 60 long = 39 lost.
+	if m.Teams[0].DelayP95Min < 37 || m.Teams[0].DelayP95Min > 39 {
+		t.Errorf("team a delay p95 = %v, want just under 39", m.Teams[0].DelayP95Min)
+	}
+	if m.MakespanH != 100.0/60 {
+		t.Errorf("makespan %v h, want %v", m.MakespanH, 100.0/60)
+	}
+}
+
+func TestPreemptionLimits(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	// b asks at minute 5; a's jobs are protected for their first 10 minutes.
+	_, r := run(t, c, "drf-topo-backfill-preempt", nil,
+		job("a1", "a", 0, 2, 60), job("a2", "a", 0, 2, 60), job("b1", "b", 5, 2, 10))
+	r.want(t, map[string]float64{"b1": 10})
+	// b asks for more than its quota: borrowing is no ground to preempt.
+	m, r := run(t, c, "drf-topo-backfill-preempt", nil,
+		job("a1", "a", 0, 2, 60), job("a2", "a", 0, 2, 60), job("b1", "b", 30, 3, 10))
+	r.want(t, map[string]float64{"b1": 60})
+	if m.Preemptions != 0 {
+		t.Errorf("preemptions = %d, want 0", m.Preemptions)
+	}
+}
+
+// Node 0 keeps 6 free GPUs and node 1 keeps 2. First fit breaks into node 0;
+// best fit fills node 1, so the 6-GPU job still finds a whole node.
+func TestTopologyPacksSoLargeJobsFit(t *testing.T) {
+	c := cluster(2, 8, model.Team{Name: "a", Quota: 16, Weight: 1})
+	jobs := func() []*model.Job {
+		return []*model.Job{
+			job("w", "a", 0, 8, 1), job("x", "a", 0, 6, 100), job("y", "a", 2, 2, 100), job("z", "a", 3, 6, 100), job("v", "a", 4, 2, 100),
+		}
+	}
+	// w takes node 0 and x node 1. At minute 1 w leaves, so node 0 has 8 free
+	// and node 1 has 2. First fit puts y on node 0, z beside it, v on node 1.
+	_, r := run(t, c, "drf", nil, jobs()...)
+	if got := nodesOf(r.slots["y"]); !reflect.DeepEqual(got, []int{0}) {
+		t.Errorf("first fit put y on nodes %v, want [0]", got)
+	}
+	_, r = run(t, c, "drf-topo", nil, jobs()...)
+	if got := nodesOf(r.slots["y"]); !reflect.DeepEqual(got, []int{1}) {
+		t.Errorf("best fit put y on nodes %v, want [1]", got)
+	}
+}
+
+func nodesOf(slots []sim.Slot) []int {
+	var out []int
+	seen := map[int]bool{}
+	for _, s := range slots {
+		if !seen[s.Node] {
+			seen[s.Node] = true
+			out = append(out, s.Node)
+		}
+	}
+	return out
+}
+
+// GPUs 0-1 are taken, leaving 2 free in the first NVLink domain and 4 in the
+// second. A 4-GPU job belongs in the second; first fit straddles both.
+func TestTopologyKeepsAJobInOneNVLinkDomain(t *testing.T) {
+	c := cluster(1, 8, model.Team{Name: "a", Quota: 8, Weight: 1})
+	jobs := func() []*model.Job { return []*model.Job{job("p", "a", 0, 2, 10), job("q", "a", 1, 4, 10)} }
+	m, _ := run(t, c, "drf", nil, jobs()...)
+	if m.CrossDomainJobs != 1 {
+		t.Errorf("first fit straddled %d jobs, want 1", m.CrossDomainJobs)
+	}
+	m, r := run(t, c, "drf-topo", nil, jobs()...)
+	if m.CrossDomainJobs != 0 || r.slots["q"][0].GPU != 4 {
+		t.Errorf("topology placement used %v, %d straddled", r.slots["q"], m.CrossDomainJobs)
+	}
+}
+
+func TestLargeJobStaysInOneRack(t *testing.T) {
+	// Racks hold two 4-GPU nodes. One GPU on node 0 is busy, so an 8-GPU job
+	// fits whole only in the second rack.
+	c := cluster(4, 4, model.Team{Name: "a", Quota: 16, Weight: 1})
+	jobs := func() []*model.Job { return []*model.Job{job("p", "a", 0, 1, 10), job("q", "a", 1, 8, 10)} }
+	m, _ := run(t, c, "drf", nil, jobs()...)
+	if m.CrossRackJobs != 1 {
+		t.Errorf("first fit crossed racks %d times, want 1", m.CrossRackJobs)
+	}
+	m, r := run(t, c, "drf-topo", nil, jobs()...)
+	if got := nodesOf(r.slots["q"]); m.CrossRackJobs != 0 || !reflect.DeepEqual(got, []int{2, 3}) {
+		t.Errorf("topology used nodes %v, want [2 3]", got)
+	}
+}
+
+func TestStarvationCountsOnlyTeamsBelowQuota(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	// a holds everything for ten hours. b1 waits 599 minutes below quota: one
+	// event. a3 waits as long, but a is over its quota: none.
+	m, _ := run(t, c, "drf", nil,
+		job("a1", "a", 0, 2, 600), job("a2", "a", 0, 2, 600), job("a3", "a", 1, 2, 10), job("b1", "b", 1, 2, 10))
+	if m.Starved != 1 || m.Teams[1].Starved != 1 {
+		t.Errorf("starvation events = %d (b: %d), want 1, all b", m.Starved, m.Teams[1].Starved)
+	}
+}
+
+// a1 is over quota and idle from minute 60 to 180. Samples every 5 minutes
+// and a 30-minute window flag it at minute 85 or 90; b1 has waited since 61.
+func TestIdleReclaim(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 2, Weight: .5}, model.Team{Name: "b", Quota: 2, Weight: .5})
+	jobs := func() []*model.Job {
+		a := job("a1", "a", 0, 4, 240)
+		a.Idle = []model.Span{{Start: 60 * minute, Len: 120 * minute}}
+		return []*model.Job{a, job("b1", "b", 61, 4, 10)}
+	}
+	on := func(policy string) func(*sched.Options, *sim.Options) {
+		return func(_ *sched.Options, o *sim.Options) { o.Idle.Enabled, o.Idle.Reclaim = true, policy }
+	}
+	m, r := run(t, c, "drf", on("none"), jobs()...)
+	r.want(t, map[string]float64{"b1": 240})
+	if m.IdleDetections != 1 || m.Reclaims != 0 || math.Abs(m.IdleGPUHours-8) > 0.4 {
+		t.Errorf("detect only: %d detections, %d reclaims, %v idle GPU-hours, want 1, 0, about 8", m.IdleDetections, m.Reclaims, m.IdleGPUHours)
+	}
+	m, r = run(t, c, "drf", on("over-quota"), jobs()...)
+	at := r.start["b1"] / minute
+	if at < 85 || at > 91 {
+		t.Errorf("b1 started at minute %v, want 85 to 91", at)
+	}
+	if want := (180 - at) * 4 / 60; m.Reclaims != 1 || m.FalseReclaims != 0 || math.Abs(m.RecoveredGPUHours-want) > 0.1 {
+		t.Errorf("%d reclaims (%d false), %v GPU-hours recovered, want 1 (0), %v", m.Reclaims, m.FalseReclaims, m.RecoveredGPUHours, want)
+	}
+	// b1 ran inside a1's idle stretch, so a1 is back at minute 180 with 60
+	// minutes of work left and ends when it would have anyway.
+	if math.Abs(m.MakespanH-4) > 0.01 || m.Teams[0].DelayP95Min > 0.01 {
+		t.Errorf("makespan %v h, team a delay %v min, want 4 and 0", m.MakespanH, m.Teams[0].DelayP95Min)
+	}
+}
+
+func TestSpreadPenaltySlowsOnlySplitJobs(t *testing.T) {
+	c := cluster(2, 4, model.Team{Name: "a", Quota: 8, Weight: 1})
+	// Two GPUs are busy on each node, so the 4-GPU job is split; the 3-GPU
+	// jobs that caused it are not.
+	m, _ := run(t, c, "drf-topo", func(_ *sched.Options, o *sim.Options) { o.SpreadPenalty = 0.5 },
+		job("p", "a", 0, 2, 100), job("q", "a", 0, 3, 100), job("r", "a", 1, 3, 100))
+	if m.SplitJobs != 1 || math.Abs(m.MakespanH*60-151) > 1e-6 {
+		t.Errorf("split %d, makespan %v min, want 1 and 151", m.SplitJobs, m.MakespanH*60)
+	}
+}
+
+// Every policy must finish every job, repeat exactly, and never lose or
+// double-book a GPU (State panics on that) on a busy generated workload.
+func TestAllPoliciesFinishAndRepeat(t *testing.T) {
+	o := trace.DefaultSynth()
+	o.Jobs = 600
+	tr := trace.Synthetic(o)
+	c := model.UniformCluster("busy", 12, 8, "", 4, model.Defaults{})
+	c.SetTeamsFromDemand(tr.Demand(), tr.Largest())
+	for _, name := range sched.PresetNames() {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var last *sim.Metrics
+			for i := 0; i < 2; i++ {
+				jobs := make([]*model.Job, len(tr.Jobs))
+				for k, j := range tr.Jobs {
+					cp := *j
+					if k%5 == 0 && cp.Duration > 7200 {
+						cp.Idle = []model.Span{{Start: 600, Len: 5400}}
+					}
+					jobs[k] = &cp
+				}
+				m, _ := run(t, c, name, func(_ *sched.Options, o *sim.Options) { o.Idle.Enabled = true; o.EstimateSigma = 0.5 }, jobs...)
+				if m.NeverStarted != 0 || m.Dropped != 0 {
+					t.Fatalf("%d never started, %d dropped", m.NeverStarted, m.Dropped)
+				}
+				if last != nil && !reflect.DeepEqual(m, last) {
+					t.Fatal("two runs with the same inputs differ")
+				}
+				last = m
+			}
+		})
+	}
+}
+
+func TestUnknownPresetNamesTheKnownOnes(t *testing.T) {
+	if _, err := sched.Preset("nope"); err == nil || !strings.Contains(err.Error(), "drf-topo") {
+		t.Fatalf("err = %v", err)
+	}
+}

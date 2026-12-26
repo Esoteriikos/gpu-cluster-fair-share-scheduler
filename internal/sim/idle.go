@@ -1,146 +1,119 @@
 package sim
 
 import (
-	"math"
-	"math/rand"
+	"sort"
+	"strconv"
 
-	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/model"
+	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/dcgm"
 )
 
-// IdleOptions describe the synthetic allocated-but-idle model and the
-// detector. At level 1 the utilisation samples are generated, standing in
-// for DCGM samples a real cluster would provide.
+// IdleOptions configure idle detection and reclaim. Each running job's GPUs
+// report DCGM_FI_DEV_GPU_UTIL once per Interval: IdleUtil inside the job's
+// recorded idle stretches (model.Job.Idle) and ActiveUtil outside them. The
+// samples go through dcgm.Detector, the code `gpusched idle` runs on a live
+// exporter scrape.
 type IdleOptions struct {
-	// Enabled turns on sampling and detection. Reclaim says what to do:
-	// "none" (detect only), "over-quota" (reclaim from teams above quota
-	// when someone is waiting) or "backlog" (reclaim whenever someone waits).
-	Enabled bool   `json:"enabled"`
+	Enabled bool `json:"enabled"`
+	// Reclaim is "none" (detect only), "over-quota" (reclaim from teams
+	// above quota when someone is waiting) or "backlog" (reclaim whenever
+	// someone is waiting).
 	Reclaim string `json:"reclaim"`
-	// IdleFrac of jobs longer than MinDuration get one idle stretch that
-	// starts at a uniform point in the run and lasts a log-normal time with
-	// median IdleMedian seconds, capped at the remaining run.
-	IdleFrac    float64 `json:"idle_frac"`
-	MinDuration float64 `json:"min_duration_s"`
-	IdleMedian  float64 `json:"idle_median_s"`
-	IdleSigma   float64 `json:"idle_sigma"`
-	// Detector: a GPU is idle when the mean of the last Window seconds of
+	// Interval is the scrape interval in seconds. Window and Threshold are
+	// the detector's: idle means the mean of the last Window seconds of
 	// samples is below Threshold percent.
+	Interval  float64 `json:"interval_s"`
 	Window    float64 `json:"window_s"`
 	Threshold float64 `json:"threshold_pct"`
-	// Grace: a reclaim within Grace seconds of the stretch's natural end
-	// counts as a false reclaim.
-	Grace float64 `json:"grace_s"`
-	// Utilisation levels for the generated samples (percent).
+	// Grace: taking a job's GPUs within Grace seconds of the end of its idle
+	// stretch counts as a false reclaim, because it was about to resume.
+	Grace      float64 `json:"grace_s"`
 	ActiveUtil float64 `json:"active_util"`
 	IdleUtil   float64 `json:"idle_util"`
 }
 
-// DefaultIdleOptions model a cluster where one job in five that runs over
-// an hour goes idle for a median of 40 minutes.
+// DefaultIdleOptions scrape every five minutes and call a GPU idle after
+// half an hour under five percent.
 func DefaultIdleOptions() IdleOptions {
 	return IdleOptions{
-		Enabled: false, Reclaim: "over-quota",
-		IdleFrac: 0.2, MinDuration: 3600, IdleMedian: 2400, IdleSigma: 0.8,
-		Window: 900, Threshold: 5, Grace: 600,
-		ActiveUtil: 80, IdleUtil: 1,
+		Reclaim: "over-quota", Interval: 300, Window: 1800, Threshold: 5, Grace: 600,
+		ActiveUtil: 80, IdleUtil: 0,
 	}
 }
 
-type idleSample struct {
-	ring  []float64
-	n     int
-	pos   int
-	sum   float64
-	flags int
+var gpuLabel = func() (s [64]string) {
+	for i := range s {
+		s[i] = strconv.Itoa(i)
+	}
+	return
+}()
+
+func gpuName(i int) string {
+	if i < len(gpuLabel) {
+		return gpuLabel[i]
+	}
+	return strconv.Itoa(i)
 }
 
-// assignIdle gives a job its idle stretch (relative to its own run time).
-func assignIdle(j *model.Job, o IdleOptions, rng *rand.Rand) {
-	if !o.Enabled || j.Duration < o.MinDuration || rng.Float64() >= o.IdleFrac {
-		return
-	}
-	start := rng.Float64() * j.Duration * 0.8
-	length := o.IdleMedian * math.Exp(rng.NormFloat64()*o.IdleSigma)
-	if start+length > j.Duration {
-		length = j.Duration - start
-	}
-	if length < o.Window {
-		return
-	}
-	j.ActiveFrac = 1 - length/j.Duration
-	j.IdleStart = start
-	j.IdleLength = length
-}
-
-// startIdle sets the absolute idle window for a run.
-func startIdle(r *Running, now float64) {
-	if r.Job.IdleLength > 0 {
-		r.IdleFrom = now + r.Job.IdleStart
-		r.IdleTo = r.IdleFrom + r.Job.IdleLength
-	}
-}
-
-// sampleIdle draws one utilisation sample per running job and reclaims
-// idle jobs under the policy. Returns true if any job was reclaimed.
+// sampleIdle scrapes every allocated GPU, runs the detector, and reclaims
+// idle jobs under the policy. It returns true if any job was reclaimed.
 func sampleIdle(st *State) bool {
 	o := st.Opts.Idle
-	if !o.Enabled {
+	if !o.Enabled || st.Now-st.lastIdleSample < o.Interval {
 		return false
 	}
-	size := int(o.Window / st.Opts.Tick)
-	if size < 1 {
-		size = 1
-	}
-	changed := false
+	st.lastIdleSample = st.Now
 	var victims []*Running
 	for _, r := range st.Running {
 		util := o.ActiveUtil
-		if r.IdleFrom > 0 && st.Now >= r.IdleFrom && st.Now < r.IdleTo {
+		if _, idle := r.Job.IdleAt(r.offset(st.Now)); idle {
 			util = o.IdleUtil
 		}
-		s := &r.idle
-		if s.ring == nil {
-			s.ring = make([]float64, size)
+		idleGPUs := 0
+		for _, s := range r.Slots {
+			n := st.Nodes[s.Node].Node
+			if st.detector.Observe(dcgm.Sample{
+				Hostname: n.ID, GPU: gpuName(s.GPU), ModelName: n.GPUType,
+				Pod: r.Job.ID, Namespace: r.Job.Team, Util: util, Time: st.Now,
+			}).Idle {
+				idleGPUs++
+			}
 		}
-		if s.n < size {
-			s.n++
-		} else {
-			s.sum -= s.ring[s.pos]
-		}
-		s.ring[s.pos] = util
-		s.sum += util
-		s.pos = (s.pos + 1) % size
-		if s.n < size {
+		// A gang job is idle only when all of its GPUs are.
+		if idleGPUs < len(r.Slots) {
+			r.flaggedIdle = false
 			continue
 		}
-		if s.sum/float64(s.n) < o.Threshold {
-			if s.flags == 0 {
-				st.Metrics.IdleDetections++
-			}
-			s.flags++
-			if shouldReclaim(st, r) {
-				victims = append(victims, r)
-			}
-		} else {
-			s.flags = 0
+		if !r.flaggedIdle {
+			r.flaggedIdle = true
+			st.Metrics.IdleDetections++
+		}
+		if o.Reclaim == "backlog" || o.Reclaim == "over-quota" && st.TeamOf(r.Job).OverQuota() {
+			victims = append(victims, r)
 		}
 	}
+	// Running is a map; fix the order so runs repeat exactly.
+	sort.Slice(victims, func(a, b int) bool { return victims[a].Job.ID < victims[b].Job.ID })
+	waiting := st.Queued()
+	n := 0
 	for _, r := range victims {
+		if waiting == 0 {
+			break
+		}
+		// Usage falls as jobs go, so check the quota again.
+		if o.Reclaim == "over-quota" && !st.TeamOf(r.Job).OverQuota() {
+			continue
+		}
 		st.Reclaim(r)
-		changed = true
+		n++
 	}
-	return changed
+	return n > 0
 }
 
-func shouldReclaim(st *State, r *Running) bool {
-	switch st.Opts.Idle.Reclaim {
-	case "backlog":
-		return st.Queued() > 0
-	case "over-quota":
-		return st.Queued() > 0 && st.TeamOf(r.Job).OverQuota()
-	default:
-		return false
+func (st *State) forgetIdle(r *Running) {
+	if !st.Opts.Idle.Enabled {
+		return
+	}
+	for _, s := range r.Slots {
+		st.detector.Forget(dcgm.Key{Hostname: st.Nodes[s.Node].Node.ID, GPU: gpuName(s.GPU)})
 	}
 }
-
-func expf(x float64) float64 { return math.Exp(x) }

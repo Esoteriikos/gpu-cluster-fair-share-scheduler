@@ -7,8 +7,9 @@ import (
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/sim"
 )
 
-// place finds GPUs for a job. First fit takes free GPUs in node order and
-// spreads across nodes without regard to locality. Topology placement
+// place finds GPUs for a job. First fit takes the first node that holds the
+// whole job, as the default Kubernetes scheduler would for one pod, and
+// spreads over nodes in order when none does. Topology placement
 // prefers one node, inside one NVLink domain, with the tightest fit; for
 // jobs larger than a node it prefers the rack that needs the fewest nodes.
 func (p *Policy) place(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
@@ -27,8 +28,15 @@ func (p *Policy) place(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 }
 
 func firstFit(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
-	slots := make([]sim.Slot, 0, j.GPUs)
+	from := 0
 	for ni := range st.Nodes {
+		if n := &st.Nodes[ni]; n.FreeCount >= j.GPUs && st.NodeMatches(n.Node, j) {
+			from = ni
+			break
+		}
+	}
+	slots := make([]sim.Slot, 0, j.GPUs)
+	for ni := from; ni < len(st.Nodes); ni++ {
 		n := &st.Nodes[ni]
 		if n.FreeCount == 0 || !st.NodeMatches(n.Node, j) {
 			continue

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/dcgm"
 	"github.com/Esoteriikos/gpu-cluster-fair-share-scheduler/internal/model"
 )
 
@@ -37,19 +38,32 @@ func (n *NodeState) FreeInDomain(d int) int {
 	return c
 }
 
-// Running is a placed job.
+// Running is a placed job. Progress is measured as an offset into the job's
+// own run: a job starts at From and finishes at offset Duration. Slow
+// stretches wall time when the placement is worse than the job could have had.
 type Running struct {
-	Job       *model.Job
-	Slots     []Slot
-	Start     float64 // when this run began
-	End       float64 // when it will finish if not preempted
-	Remaining float64 // work left at Start
-	Nodes     int
-	gen       int
-	idle      idleSample
-	// IdleFrom and IdleTo bound the job's idle stretch in absolute time for
-	// this run; zero when none.
-	IdleFrom, IdleTo float64
+	Job   *model.Job
+	Slots []Slot
+	Start float64
+	End   float64
+	From  float64
+	Slow  float64
+	Nodes int
+
+	dead        bool // left its GPUs; pending completion event is stale
+	flaggedIdle bool
+}
+
+func (r *Running) offset(now float64) float64 { return r.From + (now-r.Start)/r.Slow }
+
+// EstimatedEnd is when the scheduler expects the job to finish, from its
+// estimate. It never looks at the actual duration.
+func (r *Running) EstimatedEnd() float64 {
+	left := r.Job.Estimate
+	if r.From > 0 {
+		left = r.Job.Estimate * (1 - r.From/r.Job.Duration)
+	}
+	return r.Start + left*r.Slow
 }
 
 // TeamState is a team's queue and usage.
@@ -57,10 +71,11 @@ type TeamState struct {
 	Team  *model.Team
 	Queue []*model.Job
 	Usage model.Resources
-	// Waits collects queue waits (first start minus submit) for finished
-	// and started jobs.
+	// Waits is first start minus submit. Delays is completion minus submit
+	// minus the job's duration: all time lost to queueing, preemption,
+	// reruns and slow placements.
 	Waits      []float64
-	Turnaround []float64
+	Delays     []float64
 	Starved    int
 	Started    int
 	Finished   int
@@ -85,23 +100,25 @@ type State struct {
 	Metrics    *Metrics
 	Opts       Options
 
-	maxNodeGPUs int
-	onStart     func(r *Running)
-	queued      int
-	// FirstStart records the first start time per job id, so a preempted
-	// job's wait is not counted twice.
-	firstStart map[string]float64
-	// BlockedByFragmentation is set by a scheduler when the head job had
-	// enough free GPUs cluster-wide but no placement; the simulator counts
-	// it per round.
-	BlockedByFragmentation bool
+	maxNodeGPUs    int
+	detector       *dcgm.Detector
+	lastIdleSample float64
+	onStart        func(r *Running)
+	onReturn       func(j *model.Job, at float64)
+	queued         int
+	// started marks jobs whose first start is recorded, so a preempted job's
+	// wait is not counted twice.
+	started map[string]bool
+	// progress is the offset a reclaimed job resumes from.
+	progress map[string]float64
 }
 
 func newState(c *model.Cluster, opts Options) *State {
 	st := &State{
 		Cluster: c, FreeByType: map[string]int{}, CapByType: map[string]int{},
 		Teams: map[string]*TeamState{}, Running: map[string]*Running{},
-		Cap: c.Capacity(), Opts: opts, firstStart: map[string]float64{},
+		Cap: c.Capacity(), Opts: opts, started: map[string]bool{}, progress: map[string]float64{},
+		detector: &dcgm.Detector{Window: opts.Idle.Window, Threshold: opts.Idle.Threshold, Interval: opts.Idle.Interval},
 	}
 	for i := range c.Nodes {
 		n := &c.Nodes[i]
@@ -223,22 +240,13 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	}
 	ts := st.TeamOf(j)
 	ts.Usage = ts.Usage.Add(j.Request(st.Cluster.Defaults))
-	remaining := j.Duration
-	if rem, ok := st.Metrics.remaining[j.ID]; ok {
-		remaining = rem
-	}
-	r := &Running{Job: j, Slots: slots, Start: st.Now, End: st.Now + remaining, Remaining: remaining, Nodes: len(nodes)}
+	r := &Running{Job: j, Slots: slots, Start: st.Now, From: st.progress[j.ID], Slow: 1, Nodes: len(nodes)}
+	st.recordPlacement(r)
+	r.End = st.Now + (j.Duration-r.From)*r.Slow
 	st.Running[j.ID] = r
-	if _, seen := st.firstStart[j.ID]; !seen {
-		st.firstStart[j.ID] = st.Now
-		wait := st.Now - j.Submit
-		ts.Waits = append(ts.Waits, wait)
-		ts.Started++
-		st.Metrics.recordStart(j, r, wait)
-	}
-	st.Metrics.placements++
-	if r.Nodes > 1 {
-		st.Metrics.MultiNodePlacements++
+	if !st.started[j.ID] {
+		st.started[j.ID] = true
+		ts.Waits = append(ts.Waits, st.Now-j.Submit)
 	}
 	if st.onStart != nil {
 		st.onStart(r)
@@ -246,8 +254,35 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	return r
 }
 
+// recordPlacement counts placements worse than the hardware allows and
+// applies the spread penalty to them.
+func (st *State) recordPlacement(r *Running) {
+	st.Metrics.Placements++
+	racks := map[string]bool{}
+	domains := map[Slot]bool{}
+	widest := 0
+	for _, s := range r.Slots {
+		n := st.Nodes[s.Node].Node
+		racks[n.Rack] = true
+		domains[Slot{s.Node, n.Domain(s.GPU)}] = true
+		for _, d := range n.NVLink {
+			widest = max(widest, len(d))
+		}
+	}
+	if r.Nodes > 1 && r.Job.GPUs <= st.maxNodeGPUs {
+		st.Metrics.SplitJobs++
+		r.Slow = 1 + st.Opts.SpreadPenalty
+	} else if r.Nodes == 1 && len(domains) > 1 && r.Job.GPUs <= widest {
+		st.Metrics.CrossDomainJobs++
+	}
+	if len(racks) > 1 {
+		st.Metrics.CrossRackJobs++
+	}
+}
+
 // release frees a running job's GPUs and usage.
 func (st *State) release(r *Running) {
+	st.forgetIdle(r)
 	for _, s := range r.Slots {
 		ns := &st.Nodes[s.Node]
 		ns.Free[s.GPU] = true
@@ -258,62 +293,64 @@ func (st *State) release(r *Running) {
 	ts := st.TeamOf(r.Job)
 	ts.Usage = ts.Usage.Sub(r.Job.Request(st.Cluster.Defaults))
 	delete(st.Running, r.Job.ID)
-	r.gen++
+	r.dead = true
 }
 
-// Preempt stops a running job, re-queues it and charges the lost work.
-// With the level 1 restart model the job starts from scratch next time.
+// Preempt stops a running job and queues it again. The work of this run is
+// lost: the job goes back to where the run began.
 func (st *State) Preempt(r *Running) {
-	ran := st.Now - r.Start
+	held := (st.Now - r.Start) * float64(r.Job.GPUs)
 	st.release(r)
 	ts := st.TeamOf(r.Job)
 	ts.Preempted++
+	ts.GPUSeconds += held
 	r.Job.AddPreemption()
 	st.Metrics.Preemptions++
-	st.Metrics.LostGPUHours += ran * float64(r.Job.GPUs) / 3600
-	ts.GPUSeconds += ran * float64(r.Job.GPUs)
-	delete(st.Metrics.remaining, r.Job.ID)
+	st.Metrics.LostGPUHours += held / 3600
+	if st.Now <= st.Metrics.windowEnd {
+		st.Metrics.lostInWindow += held
+	}
 	st.Enqueue(r.Job)
 }
 
-// Reclaim stops an idle job: its GPUs return to the pool, the idle stretch
-// that remained is counted as recovered, and the job keeps the work it has
-// done. It is re-queued with the remaining work.
+// Reclaim takes the GPUs of an idle job. The job keeps its progress and
+// queues again when its idle stretch would have ended: whatever it was
+// waiting for still takes as long, it just no longer holds GPUs meanwhile.
 func (st *State) Reclaim(r *Running) {
-	elapsed := st.Now - r.Start
-	idleLeft := 0.0
-	if r.IdleTo > st.Now {
-		idleLeft = r.IdleTo - st.Now
+	off := r.offset(st.Now)
+	resume := off
+	if span, ok := r.Job.IdleAt(off); ok {
+		resume = min(span.Start+span.Len, r.Job.Duration)
 	}
-	falseReclaim := idleLeft < st.Opts.Idle.Grace
+	skipped := resume - off
 	st.release(r)
 	ts := st.TeamOf(r.Job)
 	ts.Reclaimed++
-	ts.GPUSeconds += elapsed * float64(r.Job.GPUs)
-	remaining := r.Remaining - elapsed - idleLeft
-	if remaining < 60 {
-		remaining = 60
-	}
-	st.Metrics.remaining[r.Job.ID] = remaining
-	// The idle stretch is spent; the job will not idle again.
-	r.Job.IdleLength = 0
+	ts.GPUSeconds += (st.Now - r.Start) * float64(r.Job.GPUs)
 	st.Metrics.Reclaims++
-	st.Metrics.RecoveredGPUHours += idleLeft * float64(r.Job.GPUs) / 3600
-	if falseReclaim {
+	st.Metrics.RecoveredGPUHours += skipped * r.Slow * float64(r.Job.GPUs) / 3600
+	if skipped < st.Opts.Idle.Grace {
 		st.Metrics.FalseReclaims++
 	}
-	st.Enqueue(r.Job)
+	if resume >= r.Job.Duration {
+		// It was idle to the end: there is no work left to queue.
+		st.finishJob(r)
+		return
+	}
+	st.progress[r.Job.ID] = resume
+	st.onReturn(r.Job, st.Now+skipped*r.Slow)
 }
 
-// complete finishes a running job.
 func (st *State) complete(r *Running) {
-	ran := st.Now - r.Start
 	st.release(r)
+	st.TeamOf(r.Job).GPUSeconds += (st.Now - r.Start) * float64(r.Job.GPUs)
+	st.finishJob(r)
+}
+
+func (st *State) finishJob(r *Running) {
 	ts := st.TeamOf(r.Job)
 	ts.Finished++
-	ts.GPUSeconds += ran * float64(r.Job.GPUs)
-	ts.Turnaround = append(ts.Turnaround, st.Now-r.Job.Submit)
-	delete(st.Metrics.remaining, r.Job.ID)
+	ts.Delays = append(ts.Delays, max(0, st.Now-r.Job.Submit-r.Job.Duration))
 	st.Metrics.Completed++
 }
 
