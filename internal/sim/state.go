@@ -65,6 +65,9 @@ type Running struct {
 	Team  *TeamState
 	// GPUType is the type of the node the job runs on.
 	GPUType string
+	// SavedAt is when a job on a live cluster last wrote a checkpoint. Zero
+	// means it is worked out from Options.CheckpointEvery.
+	SavedAt float64
 
 	dead        bool // left its GPUs; pending completion event is stale
 	flaggedIdle bool
@@ -87,6 +90,9 @@ func (st *State) checkpoint(r *Running) float64 {
 // stopped now: this run's setup, the work since the last checkpoint, and the
 // setup of the run that resumes it.
 func (st *State) StopCost(r *Running) float64 {
+	if r.SavedAt > 0 {
+		return st.Now - max(r.SavedAt, r.Start) + st.Opts.RestartCost
+	}
 	at := st.checkpoint(r)
 	cost := st.Now - r.Start - (at-r.From)*r.Slow
 	if at > 0 {
@@ -149,6 +155,7 @@ type State struct {
 	largeWaits      []float64
 	lastStarveCheck float64
 	onStart         func(r *Running)
+	onStop          func(r *Running)
 	onReturn        func(j *model.Job, at float64)
 	queued          int
 	// started marks jobs whose first start is recorded, so a preempted job's
@@ -267,6 +274,16 @@ func (st *State) NodeMatches(n *model.Node, j *model.Job) bool {
 	return j.GPUType == "" || n.GPUType == j.GPUType
 }
 
+func (st *State) occupy(s Slot) {
+	ns := &st.Nodes[s.Node]
+	ns.Free[s.GPU] = false
+	st.partialFree -= ns.partial()
+	ns.FreeCount--
+	st.partialFree += ns.partial()
+	st.FreeGPUs--
+	st.FreeByType[ns.Node.GPUType]--
+}
+
 // Start places a queued job on the given slots now.
 func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	if len(slots) != j.GPUs {
@@ -279,12 +296,7 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 		if !ns.Free[s.GPU] {
 			panic(fmt.Sprintf("slot %v already busy", s))
 		}
-		ns.Free[s.GPU] = false
-		st.partialFree -= ns.partial()
-		ns.FreeCount--
-		st.partialFree += ns.partial()
-		st.FreeGPUs--
-		st.FreeByType[ns.Node.GPUType]--
+		st.occupy(s)
 		nodes[s.Node] = true
 	}
 	ts := st.TeamOf(j)
@@ -378,6 +390,10 @@ func (st *State) Preempt(r *Running) {
 	r.Team.Preempted++
 	r.Job.AddPreemption()
 	st.Metrics.Preemptions++
+	if st.onStop != nil {
+		st.onStop(r)
+		return
+	}
 	st.Enqueue(r.Job)
 }
 

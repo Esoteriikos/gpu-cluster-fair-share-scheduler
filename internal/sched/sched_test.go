@@ -560,3 +560,56 @@ func TestEveryJobSurvivesFailures(t *testing.T) {
 		})
 	}
 }
+
+// Nodes with 3 and 4 free GPUs: a job of three 2-GPU pods fits (one on the
+// first, two on the second) and a job of two 4-GPU pods does not.
+func TestPodsAreNotCutInPieces(t *testing.T) {
+	for _, preset := range []string{"fifo", "fair"} {
+		c := cluster(2, 4, model.Team{Name: "a", Quota: 8, Weight: 1})
+		twos, fours := job("twos", "a", 1, 6, 10), job("fours", "a", 1, 8, 10)
+		twos.PodGPUs, fours.PodGPUs = 2, 4
+		_, r := run(t, c, preset, func(o *sched.Options, _ *sim.Options) { o.PlacementWait = 0 }, job("one", "a", 0, 1, 60), twos)
+		r.want(t, map[string]float64{"twos": 1})
+		perNode := map[int]int{}
+		for _, s := range r.slots["twos"] {
+			perNode[s.Node]++
+		}
+		if perNode[0] != 2 || perNode[1] != 4 {
+			t.Errorf("%s: GPUs per node %v, want 2 and 4", preset, perNode)
+		}
+		_, r = run(t, c, preset, nil, job("one", "a", 0, 1, 60), fours)
+		r.want(t, map[string]float64{"fours": 60})
+	}
+}
+
+// The state of a running cluster: a holds six of eight GPUs, two over its
+// quota, and b asks for four. a2 saved its work a minute ago, a1 never did.
+func TestLiveStatePreemptsAndPlaces(t *testing.T) {
+	c := cluster(2, 4, model.Team{Name: "a", Quota: 4, Weight: .5}, model.Team{Name: "b", Quota: 4, Weight: .5})
+	po, err := sched.Preset("fair")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var started, stopped []string
+	st := sim.NewLive(c, sim.DefaultOptions(), 600*minute,
+		func(r *sim.Running) { started = append(started, r.Job.ID) },
+		func(r *sim.Running) { stopped = append(stopped, r.Job.ID) })
+	hold := func(id string, node int, gpus int, savedAt float64) {
+		j := job(id, "a", 0, gpus, 900)
+		j.Estimate = j.Duration
+		st.Hold(j, map[int]int{node: gpus}, 0, savedAt*minute)
+	}
+	hold("a1", 0, 2, 0)
+	hold("a2", 0, 2, 599)
+	hold("a3", 1, 2, 0)
+	b := job("b1", "b", 0, 4, 60)
+	b.Estimate, b.PodGPUs = b.Duration, 2
+	st.Enqueue(b)
+	sched.New(po).Round(st)
+	if !reflect.DeepEqual(stopped, []string{"a2"}) || !reflect.DeepEqual(started, []string{"b1"}) {
+		t.Errorf("stopped %v, started %v; want a2 stopped and b1 started", stopped, started)
+	}
+	if st.FreeGPUs != 0 || st.Queued() != 0 {
+		t.Errorf("%d GPUs free and %d jobs queued, want none", st.FreeGPUs, st.Queued())
+	}
+}

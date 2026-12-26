@@ -27,6 +27,12 @@ func (p *Policy) place(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 	return rackPack(st, j)
 }
 
+// whole is how many of a node's free GPUs the job can use, given the size of
+// its pods.
+func whole(n *sim.NodeState, j *model.Job) int {
+	return n.FreeCount - n.FreeCount%max(1, j.PodGPUs)
+}
+
 func firstFit(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 	from := 0
 	for ni := range st.Nodes {
@@ -41,16 +47,26 @@ func firstFit(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 		if n.FreeCount == 0 || !st.NodeMatches(n.Node, j) {
 			continue
 		}
-		for g, free := range n.Free {
-			if free {
-				slots = append(slots, sim.Slot{Node: ni, GPU: g})
-				if len(slots) == j.GPUs {
-					return slots, true
-				}
-			}
+		if slots = takeFrom(slots, n, ni, j); len(slots) == j.GPUs {
+			return slots, true
 		}
 	}
 	return nil, false
+}
+
+// takeFrom adds the node's free GPUs that the job can use, up to its need.
+func takeFrom(slots []sim.Slot, n *sim.NodeState, ni int, j *model.Job) []sim.Slot {
+	left := min(whole(n, j), j.GPUs-len(slots))
+	for g, free := range n.Free {
+		if left == 0 {
+			break
+		}
+		if free {
+			slots = append(slots, sim.Slot{Node: ni, GPU: g})
+			left--
+		}
+	}
+	return slots
 }
 
 // bestNode picks a single node. Score: fits in one NVLink domain first,
@@ -125,7 +141,7 @@ func rackPack(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 	var racks []string
 	for ni := range st.Nodes {
 		n := &st.Nodes[ni]
-		if n.FreeCount == 0 || !st.NodeMatches(n.Node, j) {
+		if whole(n, j) == 0 || !st.NodeMatches(n.Node, j) {
 			continue
 		}
 		if _, ok := byRack[n.Node.Rack]; !ok {
@@ -138,7 +154,7 @@ func rackPack(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 	var bestSet []int
 	consider := func(nodes []int) {
 		sort.Slice(nodes, func(a, b int) bool {
-			fa, fb := st.Nodes[nodes[a]].FreeCount, st.Nodes[nodes[b]].FreeCount
+			fa, fb := whole(&st.Nodes[nodes[a]], j), whole(&st.Nodes[nodes[b]], j)
 			if fa != fb {
 				return fa > fb
 			}
@@ -146,7 +162,7 @@ func rackPack(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 		})
 		got := 0
 		for i, ni := range nodes {
-			got += st.Nodes[ni].FreeCount
+			got += whole(&st.Nodes[ni], j)
 			if got >= j.GPUs {
 				if bestNodes < 0 || i+1 < bestNodes {
 					bestNodes = i + 1
@@ -171,14 +187,8 @@ func rackPack(st *sim.State, j *model.Job) ([]sim.Slot, bool) {
 	}
 	slots := make([]sim.Slot, 0, j.GPUs)
 	for _, ni := range bestSet {
-		n := &st.Nodes[ni]
-		for g, free := range n.Free {
-			if free {
-				slots = append(slots, sim.Slot{Node: ni, GPU: g})
-				if len(slots) == j.GPUs {
-					return slots, true
-				}
-			}
+		if slots = takeFrom(slots, &st.Nodes[ni], ni, j); len(slots) == j.GPUs {
+			return slots, true
 		}
 	}
 	return nil, false
