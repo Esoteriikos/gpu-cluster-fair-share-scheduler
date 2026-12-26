@@ -103,7 +103,9 @@ type Job struct {
 	TraceWait  float64 `json:"trace_wait_s,omitempty"`
 	// Idle lists the stretches of the run, as offsets from its start, in
 	// which every GPU the job held was recorded as unused. Sorted, disjoint.
-	Idle        []Span `json:"idle,omitempty"`
+	Idle []Span `json:"idle,omitempty"`
+	// Seq numbers the jobs of a trace while a run is observed.
+	Seq         int `json:"-"`
 	preemptions int
 	starved     bool
 }

@@ -50,6 +50,8 @@ type Options struct {
 	NodeMTBF   float64   `json:"node_mtbf_s"`
 	NodeRepair float64   `json:"node_repair_s"`
 	Failures   []Failure `json:"-"`
+	// Observer, if set, is told everything that happens.
+	Observer Observer `json:"-"`
 	// MaxJobs stops after this many arrivals; zero means all.
 	MaxJobs int `json:"max_jobs,omitempty"`
 }
@@ -131,6 +133,12 @@ func Run(c *model.Cluster, t *trace.Trace, s Scheduler, opts Options) (*Metrics,
 	}
 	m.Jobs = len(jobs)
 	m.TraceSpanH = (&trace.Trace{Jobs: jobs}).Span() / 3600
+	if opts.Observer != nil {
+		for i, j := range jobs {
+			j.Seq = i
+		}
+		st.observe(opts.Observer, len(jobs))
+	}
 	jobsByTeam := map[string]int{}
 	demandByTeam := map[string]float64{}
 	h := &eventHeap{}
