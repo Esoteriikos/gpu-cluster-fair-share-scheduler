@@ -44,12 +44,16 @@ type Metrics struct {
 
 	// Wait is submit to first start. Delay is everything a job lost against
 	// running at once: queueing, reruns after preemption, slow placement.
-	WaitP50Min   float64 `json:"wait_p50_min"`
-	WaitP95Min   float64 `json:"wait_p95_min"`
-	WaitMeanMin  float64 `json:"wait_mean_min"`
-	DelayP50Min  float64 `json:"delay_p50_min"`
-	DelayP95Min  float64 `json:"delay_p95_min"`
-	DelayMeanMin float64 `json:"delay_mean_min"`
+	WaitP50Min  float64 `json:"wait_p50_min"`
+	WaitP95Min  float64 `json:"wait_p95_min"`
+	WaitMeanMin float64 `json:"wait_mean_min"`
+	// LargeWaitP95Min is the wait of jobs bigger than any one node, the ones
+	// a policy can starve without the overall percentiles showing it.
+	LargeJobs       int     `json:"large_jobs"`
+	LargeWaitP95Min float64 `json:"large_wait_p95_min"`
+	DelayP50Min     float64 `json:"delay_p50_min"`
+	DelayP95Min     float64 `json:"delay_p95_min"`
+	DelayMeanMin    float64 `json:"delay_mean_min"`
 
 	// Fairness: time-averaged standard deviation of weighted dominant
 	// shares over teams with a backlog, and Jain's index of the same.
@@ -105,10 +109,9 @@ type Metrics struct {
 	curFragValid           bool
 	curDev, curJain        float64
 	curContended           bool
-	starvedFlag            map[string]bool
 }
 
-func newMetrics() *Metrics { return &Metrics{starvedFlag: map[string]bool{}} }
+func newMetrics() *Metrics { return &Metrics{} }
 
 func (m *Metrics) begin(first, last float64) {
 	m.windowStart, m.windowEnd, m.lastT = first, last, first
@@ -139,7 +142,7 @@ func (m *Metrics) advance(now float64) {
 
 // snapshot recomputes the instantaneous values after a state change.
 func (m *Metrics) snapshot(st *State) {
-	m.curAlloc = st.Cluster.TotalGPUs() - st.FreeGPUs
+	m.curAlloc = st.totalGPUs - st.FreeGPUs
 	idle := 0
 	if st.Opts.Idle.Enabled {
 		for _, r := range st.Running {
@@ -150,15 +153,8 @@ func (m *Metrics) snapshot(st *State) {
 	}
 	m.curIdle = idle
 	// Fragmentation: free GPUs on partly used nodes / all free GPUs.
-	partial := 0
-	for i := range st.Nodes {
-		n := &st.Nodes[i]
-		if n.FreeCount > 0 && n.FreeCount < n.Node.GPUs {
-			partial += n.FreeCount
-		}
-	}
 	if st.FreeGPUs > 0 {
-		m.curFrag = float64(partial) / float64(st.FreeGPUs)
+		m.curFrag = float64(st.partialFree) / float64(st.FreeGPUs)
 		m.curFragValid = true
 	} else {
 		m.curFragValid = false
@@ -267,6 +263,8 @@ func (m *Metrics) finish(st *State, jobsByTeam map[string]int, demandByTeam map[
 	m.WaitP50Min = percentile(allWaits, 0.5) / 60
 	m.WaitP95Min = percentile(allWaits, 0.95) / 60
 	m.WaitMeanMin = mean(allWaits) / 60
+	m.LargeJobs = len(st.largeWaits)
+	m.LargeWaitP95Min = percentile(st.largeWaits, 0.95) / 60
 	m.DelayP50Min = percentile(allDelays, 0.5) / 60
 	m.DelayP95Min = percentile(allDelays, 0.95) / 60
 	m.DelayMeanMin = mean(allDelays) / 60

@@ -102,6 +102,7 @@ type Job struct {
 	// which every GPU the job held was recorded as unused. Sorted, disjoint.
 	Idle        []Span `json:"idle,omitempty"`
 	preemptions int
+	starved     bool
 }
 
 // Span is a stretch of a job's run: offset from the run's start and length,
@@ -135,6 +136,13 @@ func (j *Job) Request(d Defaults) Resources {
 
 // Preemptions counts how often the job has been preempted so far.
 func (j *Job) Preemptions() int { return j.preemptions }
+
+// MarkStarved flags the job as starved and reports whether it was not before.
+func (j *Job) MarkStarved() bool {
+	was := j.starved
+	j.starved = true
+	return !was
+}
 
 // AddPreemption records one preemption.
 func (j *Job) AddPreemption() { j.preemptions++ }
@@ -361,4 +369,30 @@ func (c *Cluster) SetTeamsFromDemand(demand map[string]float64, largest map[stri
 	for i := range c.Teams {
 		c.Teams[i].Weight = float64(c.Teams[i].Quota) / float64(cap)
 	}
+}
+
+// Shrink returns a copy of the cluster with about gpus GPUs, dropping nodes
+// from the end of each GPU type's list in proportion, so the mix of node
+// types is kept and the racks that remain stay whole. Teams are not copied:
+// quotas have to be derived again for the new size.
+func (c *Cluster) Shrink(gpus int) *Cluster {
+	total := c.TotalGPUs()
+	if gpus >= total {
+		cp := *c
+		cp.Teams = nil
+		return &cp
+	}
+	have := map[string]int{}
+	for _, n := range c.Nodes {
+		have[n.GPUType] += n.GPUs
+	}
+	out := &Cluster{Name: c.Name, Source: c.Source, Defaults: c.Defaults}
+	kept := map[string]int{}
+	for _, n := range c.Nodes {
+		if want := float64(have[n.GPUType]) * float64(gpus) / float64(total); float64(kept[n.GPUType]) < want {
+			kept[n.GPUType] += n.GPUs
+			out.Nodes = append(out.Nodes, n)
+		}
+	}
+	return out
 }

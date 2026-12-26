@@ -92,3 +92,18 @@ func TestIdleAt(t *testing.T) {
 		}
 	}
 }
+
+func TestShrinkKeepsTheTypeMix(t *testing.T) {
+	c := &Cluster{}
+	for i := 0; i < 20; i++ {
+		c.Nodes = append(c.Nodes, Node{ID: string(rune('a' + i)), GPUs: 2, GPUType: "small"}, Node{ID: string(rune('A' + i)), GPUs: 8, GPUType: "big"})
+	}
+	got := c.Shrink(100) // half of 200
+	by := map[string]int{}
+	for _, n := range got.Nodes {
+		by[n.GPUType] += n.GPUs
+	}
+	if by["small"] != 20 || by["big"] != 80 {
+		t.Fatalf("kept %v, want small=20 big=80", by)
+	}
+}

@@ -24,6 +24,14 @@ type NodeState struct {
 	FreeCount int
 }
 
+// partial is the node's free GPUs if it is partly used, else zero.
+func (n *NodeState) partial() int {
+	if n.FreeCount == n.Node.GPUs {
+		return 0
+	}
+	return n.FreeCount
+}
+
 // FreeInDomain counts free GPUs in NVLink domain d.
 func (n *NodeState) FreeInDomain(d int) int {
 	if len(n.Node.NVLink) == 0 {
@@ -49,6 +57,9 @@ type Running struct {
 	From  float64
 	Slow  float64
 	Nodes int
+	Team  *TeamState
+	// GPUType is the type of the node the job runs on.
+	GPUType string
 
 	dead        bool // left its GPUs; pending completion event is stale
 	flaggedIdle bool
@@ -100,12 +111,16 @@ type State struct {
 	Metrics    *Metrics
 	Opts       Options
 
-	maxNodeGPUs    int
-	detector       *dcgm.Detector
-	lastIdleSample float64
-	onStart        func(r *Running)
-	onReturn       func(j *model.Job, at float64)
-	queued         int
+	maxNodeGPUs     int
+	totalGPUs       int
+	partialFree     int // free GPUs on nodes that are partly used
+	detector        *dcgm.Detector
+	lastIdleSample  float64
+	largeWaits      []float64
+	lastStarveCheck float64
+	onStart         func(r *Running)
+	onReturn        func(j *model.Job, at float64)
+	queued          int
 	// started marks jobs whose first start is recorded, so a preempted job's
 	// wait is not counted twice.
 	started map[string]bool
@@ -128,6 +143,7 @@ func newState(c *model.Cluster, opts Options) *State {
 		}
 		st.Nodes = append(st.Nodes, ns)
 		st.FreeGPUs += n.GPUs
+		st.totalGPUs += n.GPUs
 		st.FreeByType[n.GPUType] += n.GPUs
 		st.CapByType[n.GPUType] += n.GPUs
 		if n.GPUs > st.maxNodeGPUs {
@@ -233,20 +249,25 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 			panic(fmt.Sprintf("slot %v already busy", s))
 		}
 		ns.Free[s.GPU] = false
+		st.partialFree -= ns.partial()
 		ns.FreeCount--
+		st.partialFree += ns.partial()
 		st.FreeGPUs--
 		st.FreeByType[ns.Node.GPUType]--
 		nodes[s.Node] = true
 	}
 	ts := st.TeamOf(j)
 	ts.Usage = ts.Usage.Add(j.Request(st.Cluster.Defaults))
-	r := &Running{Job: j, Slots: slots, Start: st.Now, From: st.progress[j.ID], Slow: 1, Nodes: len(nodes)}
+	r := &Running{Job: j, Slots: slots, Start: st.Now, From: st.progress[j.ID], Slow: 1, Nodes: len(nodes), Team: ts, GPUType: st.Nodes[slots[0].Node].Node.GPUType}
 	st.recordPlacement(r)
 	r.End = st.Now + (j.Duration-r.From)*r.Slow
 	st.Running[j.ID] = r
 	if !st.started[j.ID] {
 		st.started[j.ID] = true
 		ts.Waits = append(ts.Waits, st.Now-j.Submit)
+		if j.GPUs > st.maxNodeGPUs {
+			st.largeWaits = append(st.largeWaits, st.Now-j.Submit)
+		}
 	}
 	if st.onStart != nil {
 		st.onStart(r)
@@ -286,7 +307,9 @@ func (st *State) release(r *Running) {
 	for _, s := range r.Slots {
 		ns := &st.Nodes[s.Node]
 		ns.Free[s.GPU] = true
+		st.partialFree -= ns.partial()
 		ns.FreeCount++
+		st.partialFree += ns.partial()
 		st.FreeGPUs++
 		st.FreeByType[ns.Node.GPUType]++
 	}

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/pprof"
 	"strings"
 	"sync"
 	"time"
@@ -23,8 +24,10 @@ func runSimulate(args []string) error {
 	clusterPath := fs.String("cluster", "", "cluster JSON; default: a cluster sized to the trace with quotas from demand")
 	schedName := fs.String("scheduler", "all", "scheduler preset or \"all\": "+strings.Join(sched.PresetNames(), ", "))
 	out := fs.String("out", "", "write metrics JSON here (one array)")
-	days := fs.Float64("days", 0, "only simulate jobs submitted in the first N days")
+	fromDay := fs.Float64("from-day", 0, "skip jobs submitted before this day of the trace")
+	days := fs.Float64("days", 0, "only take jobs submitted in the N days after that (0 = all)")
 	maxJobs := fs.Int("max-jobs", 0, "only simulate the first N jobs")
+	load := fs.Float64("load", 0, "with a cluster file: drop nodes until mean demand is this share of capacity (0.7 = 70%), and derive quotas again")
 	gpus := fs.Int("gpus", 0, "when no cluster file: total GPUs (default: sized so mean demand is 70% of capacity)")
 	gpusPerNode := fs.Int("gpus-per-node", 8, "when no cluster file: GPUs per node")
 	estSigma := fs.Float64("estimate-sigma", 0, "log-normal error on duration estimates (0 = exact)")
@@ -35,6 +38,8 @@ func runSimulate(args []string) error {
 	seed := fs.Int64("seed", 1, "random seed for estimate errors")
 	aging := fs.Float64("aging", 0.02, "DRF aging per hour waited, in share units")
 	parallel := fs.Int("parallel", 3, "schedulers to run at once")
+	window := fs.Int("window", 0, "how many queued jobs to look at past a blocked one (0 = the preset)")
+	cpuProfile := fs.String("cpuprofile", "", "write a CPU profile here")
 	quiet := fs.Bool("quiet", false, "print only the summary table")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -47,17 +52,28 @@ func runSimulate(args []string) error {
 	if err != nil {
 		return err
 	}
-	if *days > 0 {
-		t = t.Window(0, *days*86400, false)
+	if *fromDay > 0 || *days > 0 {
+		to := 0.0
+		if *days > 0 {
+			to = (*fromDay + *days) * 86400
+		}
+		t = t.Window(*fromDay*86400, to, true)
 	}
 	if *maxJobs > 0 && *maxJobs < len(t.Jobs) {
 		t.Jobs = t.Jobs[:*maxJobs]
+	}
+	if len(t.Jobs) == 0 {
+		return fmt.Errorf("no jobs in that part of %s", *tracePath)
 	}
 	var c *model.Cluster
 	if *clusterPath != "" {
 		c, err = model.LoadCluster(*clusterPath)
 		if err != nil {
 			return err
+		}
+		if *load > 0 {
+			c = c.Shrink(int(meanDemand(t) / *load))
+			c.SetTeamsFromDemand(t.Demand(), t.Largest())
 		}
 	} else {
 		c = autoCluster(t, *gpus, *gpusPerNode)
@@ -91,7 +107,21 @@ func runSimulate(args []string) error {
 			return err
 		}
 		po.AgingPerHour = *aging
+		if *window > 0 {
+			po.Window = *window
+		}
 		policies[i] = sched.New(po)
+	}
+	if *cpuProfile != "" {
+		f, err := os.Create(*cpuProfile)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		if err := pprof.StartCPUProfile(f); err != nil {
+			return err
+		}
+		defer pprof.StopCPUProfile()
 	}
 	// Runs share nothing but the read-only cluster, so they go in parallel.
 	results := make([]*sim.Metrics, len(names))
@@ -152,17 +182,17 @@ func cloneTrace(t *trace.Trace) *trace.Trace {
 	return out
 }
 
+// meanDemand is the trace's GPU time spread evenly over the time jobs arrive.
+func meanDemand(t *trace.Trace) float64 {
+	last := t.Jobs[len(t.Jobs)-1].Submit - t.Jobs[0].Submit
+	return t.Stats().GPUHours * 3600 / max(last, 1)
+}
+
 // autoCluster sizes a uniform cluster so the trace's mean demand is 70% of
 // capacity, and sets quotas from demand.
 func autoCluster(t *trace.Trace, gpus, perNode int) *model.Cluster {
 	if gpus <= 0 {
-		st := t.Stats()
-		span := t.Span()
-		if span <= 0 {
-			span = 1
-		}
-		meanDemand := st.GPUHours * 3600 / span
-		gpus = int(meanDemand/0.7 + 0.5)
+		gpus = int(meanDemand(t)/0.7 + 0.5)
 		if gpus < perNode {
 			gpus = perNode
 		}
@@ -175,17 +205,17 @@ func autoCluster(t *trace.Trace, gpus, perNode int) *model.Cluster {
 }
 
 func printSummary(w io.Writer, rs []*sim.Metrics) {
-	fmt.Fprintf(w, "%-26s %9s %9s %10s %8s %6s %6s %7s %7s %7s %8s %7s\n",
-		"scheduler", "wait p50", "wait p95", "delay p95", "fair sd", "jain", "starve", "alloc", "useful", "split", "preempt", "lost h")
+	fmt.Fprintf(w, "%-26s %9s %9s %10s %10s %8s %6s %6s %7s %7s %7s %8s %7s\n",
+		"scheduler", "wait p50", "wait p95", "large p95", "delay p95", "fair sd", "jain", "starve", "alloc", "useful", "split", "preempt", "lost h")
 	for _, m := range rs {
-		fmt.Fprintf(w, "%-26s %8.1fm %8.1fm %9.1fm %8.3f %6.3f %6d %6.1f%% %6.1f%% %7d %8d %7.0f\n",
-			m.Scheduler, m.WaitP50Min, m.WaitP95Min, m.DelayP95Min, m.FairnessDeviation, m.FairnessJain, m.Starved,
+		fmt.Fprintf(w, "%-26s %8.1fm %8.1fm %9.1fm %9.1fm %8.3f %6.3f %6d %6.1f%% %6.1f%% %7d %8d %7.0f\n",
+			m.Scheduler, m.WaitP50Min, m.WaitP95Min, m.LargeWaitP95Min, m.DelayP95Min, m.FairnessDeviation, m.FairnessJain, m.Starved,
 			m.UtilAllocated*100, m.UtilUseful*100, m.SplitJobs, m.Preemptions, m.LostGPUHours)
 	}
 	if len(rs) > 0 {
 		m := rs[0]
 		fmt.Fprintf(w, "\n%d jobs on %d GPUs over %.1f days.\n", m.Jobs, m.GPUs, m.TraceSpanH/24)
-		fmt.Fprintln(w, "wait: submit to first start. delay: all time lost, including reruns after preemption.")
+		fmt.Fprintln(w, "wait: submit to first start; large: jobs bigger than one node. delay: all time lost, including reruns after preemption.")
 		fmt.Fprintln(w, "fair sd: spread of weighted dominant shares among teams with a backlog, 0 is even.")
 		fmt.Fprintln(w, "alloc/useful: GPU time held, and held by runs that were not thrown away. split: one-node jobs placed on several.")
 		for _, r := range rs {
@@ -368,6 +398,8 @@ func convertPAI(args []string) error {
 	out := fs.String("out", "", "output compact trace (.csv.gz); required")
 	clusterOut := fs.String("cluster-out", "", "output cluster JSON from pai_machine_spec.csv (default: <out dir>/pai-cluster.json)")
 	top := fs.Int("top-teams", 12, "keep the N users with most GPU demand as teams, fold the rest into \"other\" (0 = keep all)")
+	fromDay := fs.Float64("from-day", 0, "keep jobs submitted from this day of the trace")
+	days := fs.Float64("days", 0, "keep this many days after that (0 = all)")
 	rack := fs.Int("rack-size", 16, "machines per rack (the trace has no rack data)")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -376,7 +408,7 @@ func convertPAI(args []string) error {
 		fs.Usage()
 		return fmt.Errorf("--dir and --out are required")
 	}
-	t, rep, err := trace.ConvertPAI(*dir, trace.PAIOptions{TopTeams: *top})
+	t, rep, err := trace.ConvertPAI(*dir, trace.PAIOptions{TopTeams: *top, FromDay: *fromDay, Days: *days})
 	if err != nil {
 		return err
 	}

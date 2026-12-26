@@ -334,3 +334,56 @@ func TestUnknownPresetNamesTheKnownOnes(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// Team a's 3-GPU job is over its quota. The default Kubernetes scheduler
+// would still start the 1-GPU job behind it, so the baseline must too.
+func TestFIFOPassesOverBlockedJobs(t *testing.T) {
+	c := cluster(1, 4, model.Team{Name: "a", Quota: 3, Weight: .75}, model.Team{Name: "b", Quota: 1, Weight: .25})
+	_, r := run(t, c, "fifo", nil, job("a1", "a", 0, 2, 10), job("a2", "a", 1, 3, 10), job("a3", "a", 2, 1, 5))
+	r.want(t, map[string]float64{"a3": 2, "a2": 10})
+}
+
+// Jobs that need different GPU types never compete, so a full V100 pool must
+// not hold back a T4 job when backfill is on.
+func TestBackfillAcrossGPUTypes(t *testing.T) {
+	c := cluster(2, 2, model.Team{Name: "a", Quota: 4, Weight: 1})
+	c.Nodes[0].GPUType, c.Nodes[1].GPUType = "V100", "T4"
+	typed := func(j *model.Job, gpu string) *model.Job { j.GPUType = gpu; return j }
+	jobs := []*model.Job{
+		typed(job("v1", "a", 0, 2, 10), "V100"), typed(job("v2", "a", 1, 2, 10), "V100"), typed(job("t1", "a", 2, 2, 60), "T4"),
+	}
+	_, r := run(t, c, "drf-topo-backfill", nil, jobs...)
+	r.want(t, map[string]float64{"v2": 10, "t1": 2})
+}
+
+// "late" was expected to end at minute 5 but runs to 60. big must not lose
+// its place to "small" just because late looks as if it is about to finish.
+func TestOverdueJobIsNotASurplus(t *testing.T) {
+	c := cluster(1, 8, model.Team{Name: "a", Quota: 8, Weight: 1})
+	po, _ := sched.Preset("drf-topo-backfill")
+	jobs := []*model.Job{
+		job("late", "a", 0, 4, 60), job("base", "a", 0, 2, 15), job("big", "a", 1, 4, 10), job("small", "a", 10, 2, 100),
+	}
+	early := &estimates{Scheduler: sched.New(po), of: map[string]float64{"late": 5 * minute}}
+	rec := &recorder{Scheduler: early, start: map[string]float64{}, slots: map[string][]sim.Slot{}}
+	if _, err := sim.Run(c, &trace.Trace{Jobs: jobs}, rec, sim.DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	// base leaves at 15, which gives big its 4 GPUs if small has not taken 2.
+	rec.want(t, map[string]float64{"big": 15, "small": 25})
+}
+
+// estimates overrides some jobs' duration estimates.
+type estimates struct {
+	sim.Scheduler
+	of map[string]float64
+}
+
+func (e *estimates) Round(st *sim.State) {
+	for id, r := range st.Running {
+		if v, ok := e.of[id]; ok {
+			r.Job.Estimate = v
+		}
+	}
+	e.Scheduler.Round(st)
+}

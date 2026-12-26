@@ -1,0 +1,9663 @@
+{
+  "name": "philly",
+  "source": "msr-fiddle/philly-traces cluster_machine_list",
+  "nodes": [
+    {
+      "id": "m0",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m1",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m100",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m102",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m105",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m109",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m11",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m110",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m111",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m112",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m113",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m114",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m115",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m116",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m117",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m120",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r00",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m121",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m123",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m125",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m126",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m127",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m128",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m129",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m13",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m131",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m133",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m134",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m138",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m139",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m14",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m140",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m141",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r01",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m143",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m146",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m147",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m148",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m149",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m15",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m150",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m155",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m156",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m158",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m159",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m16",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m161",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m162",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m164",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m165",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r02",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m168",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m169",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m17",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m171",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m172",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m175",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m179",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m182",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m184",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m185",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m186",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m19",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m190",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m191",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m192",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m193",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r03",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m194",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m196",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m197",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m199",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m201",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m204",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m207",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m208",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m21",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m210",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m211",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m212",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m215",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m216",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m217",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m22",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r04",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m221",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m222",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m223",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m227",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m23",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m230",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m231",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m232",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m233",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m234",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m235",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m236",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m237",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m242",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m243",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m245",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r05",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m246",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m25",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m250",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m252",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m253",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m254",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m256",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m258",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m259",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m260",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m263",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m265",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m267",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m268",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m270",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m271",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r06",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m273",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m274",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m275",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m277",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m278",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m280",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m281",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m283",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m284",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m287",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m288",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m289",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m29",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m290",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m293",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m294",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r07",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m296",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m297",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m298",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m30",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m300",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m305",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m307",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m309",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m310",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m313",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m314",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m315",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m317",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m319",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m320",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m321",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r08",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m322",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m323",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m324",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m325",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m327",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m33",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m330",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m331",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m335",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m339",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m341",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m343",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m346",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m347",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m348",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m349",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r09",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m35",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m350",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m352",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m354",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m356",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m357",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m36",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m360",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m362",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m364",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m368",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m369",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m373",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m375",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m376",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m38",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r10",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m380",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m381",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m382",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m384",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m385",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m386",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m388",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m39",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m390",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m391",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m392",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m393",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m394",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m395",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m397",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m399",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r11",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m40",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m400",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m402",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m404",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m406",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m407",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m409",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m41",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m412",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m413",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m415",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m416",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m418",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m419",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m42",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m420",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r12",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m421",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m422",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m424",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m425",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m426",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m427",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m428",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m429",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m430",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m433",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m434",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m438",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m440",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m441",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m442",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m444",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r13",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m446",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m447",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m448",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m449",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m451",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m455",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m457",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m458",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m46",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m461",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m462",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m463",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m465",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m466",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m467",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m468",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r14",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m47",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m471",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m473",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m474",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m476",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m477",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m478",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m480",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m481",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m482",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m483",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m485",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m486",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m487",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m488",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m489",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r15",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m49",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m491",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m492",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m493",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m496",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m497",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m498",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m499",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m50",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m500",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m502",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m504",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m507",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m508",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m509",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m51",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r16",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m510",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m511",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m512",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m514",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m515",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m517",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m518",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m52",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m520",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m521",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m522",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m523",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m526",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m527",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m528",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m529",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r17",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m53",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m532",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m534",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m535",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m54",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m542",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m544",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m545",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m549",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m55",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m551",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m56",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m57",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m58",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m59",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m6",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r18",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m63",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m64",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m65",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m67",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m69",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m7",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m77",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m81",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m82",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m86",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m87",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m88",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m9",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m91",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m92",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m97",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r19",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m99",
+      "gpus": 2,
+      "gpu_type": "gpu-12GB",
+      "nvlink": [
+        [
+          0,
+          1
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 12,
+      "mem_gb": 96
+    },
+    {
+      "id": "m10",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m101",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m103",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m104",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m106",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m107",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m108",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m118",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m119",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m12",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m122",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m124",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m130",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m132",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m135",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r20",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m136",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m137",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m142",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m144",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m145",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m151",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m152",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m153",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m154",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m157",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m160",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m163",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m166",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m167",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m170",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m173",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r21",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m174",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m176",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m177",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m178",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m18",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m180",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m181",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m183",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m187",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m188",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m189",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m195",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m198",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m2",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m20",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m200",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r22",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m202",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m203",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m205",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m206",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m209",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m213",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m214",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m218",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m219",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m220",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m224",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m225",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m226",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m228",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m229",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m238",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r23",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m239",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m24",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m240",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m241",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m244",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m247",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m248",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m249",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m251",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m255",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m257",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m26",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m261",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m262",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m264",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m266",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r24",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m269",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m27",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m272",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m276",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m279",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m28",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m282",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m285",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m286",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m291",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m292",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m295",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m299",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m3",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m301",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m302",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r25",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m303",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m304",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m306",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m308",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m31",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m311",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m312",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m316",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m318",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m32",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m326",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m328",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m329",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m332",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m333",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m334",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r26",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m336",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m337",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m338",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m34",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m340",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m342",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m344",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m345",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m351",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m353",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m355",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m358",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m359",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m361",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m363",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m365",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r27",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m366",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m367",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m37",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m370",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m371",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m372",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m374",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m377",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m378",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m379",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m383",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m387",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m389",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m396",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m398",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m4",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r28",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m401",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m403",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m405",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m408",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m410",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m411",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m414",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m417",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m423",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m43",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m431",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m432",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m435",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m436",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m437",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m439",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r29",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m44",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m443",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m445",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m45",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m450",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m452",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m453",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m454",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m456",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m459",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m460",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m464",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m469",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m470",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m472",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m475",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r30",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m479",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m48",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m484",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m490",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m494",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m495",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m5",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m501",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m503",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m505",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m506",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m513",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m516",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m519",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m524",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m525",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r31",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m530",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m531",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m533",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m536",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m537",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m538",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m539",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m540",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m541",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m543",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m546",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m547",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m548",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m550",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m60",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m61",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r32",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m62",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m66",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m68",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m70",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m71",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m72",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m73",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m74",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m75",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m76",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m78",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m79",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m8",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m80",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m83",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m84",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r33",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m85",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m89",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m90",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m93",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m94",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m95",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m96",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    },
+    {
+      "id": "m98",
+      "gpus": 8,
+      "gpu_type": "gpu-24GB",
+      "nvlink": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "rack": "r34",
+      "cpus": 48,
+      "mem_gb": 384
+    }
+  ],
+  "teams": [
+    {
+      "name": "0e4a51",
+      "quota": 139,
+      "weight": 0.05582329317269076
+    },
+    {
+      "name": "103959",
+      "quota": 47,
+      "weight": 0.01887550200803213
+    },
+    {
+      "name": "11cb48",
+      "quota": 128,
+      "weight": 0.05140562248995984
+    },
+    {
+      "name": "23dbec",
+      "quota": 8,
+      "weight": 0.00321285140562249
+    },
+    {
+      "name": "2869ce",
+      "quota": 98,
+      "weight": 0.0393574297188755
+    },
+    {
+      "name": "51b7ef",
+      "quota": 8,
+      "weight": 0.00321285140562249
+    },
+    {
+      "name": "6214e9",
+      "quota": 446,
+      "weight": 0.1791164658634538
+    },
+    {
+      "name": "6c71a0",
+      "quota": 174,
+      "weight": 0.06987951807228916
+    },
+    {
+      "name": "795a4c",
+      "quota": 1,
+      "weight": 0.00040160642570281126
+    },
+    {
+      "name": "7f04ca",
+      "quota": 316,
+      "weight": 0.12690763052208837
+    },
+    {
+      "name": "925e2b",
+      "quota": 8,
+      "weight": 0.00321285140562249
+    },
+    {
+      "name": "b436b2",
+      "quota": 443,
+      "weight": 0.17791164658634537
+    },
+    {
+      "name": "e13805",
+      "quota": 106,
+      "weight": 0.04257028112449799
+    },
+    {
+      "name": "ed69ec",
+      "quota": 22,
+      "weight": 0.008835341365461847
+    },
+    {
+      "name": "ee9e8c",
+      "quota": 546,
+      "weight": 0.21927710843373494
+    }
+  ],
+  "defaults": {
+    "cpu_per_gpu": 4,
+    "mem_gb_per_gpu": 32
+  }
+}
