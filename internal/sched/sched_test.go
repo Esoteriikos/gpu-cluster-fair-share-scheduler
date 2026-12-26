@@ -481,3 +481,22 @@ func TestPlacementWaitIsBounded(t *testing.T) {
 		})
 	}
 }
+
+// A 4-GPU job over two 2-GPU nodes counts as split only if it could have used
+// the 4-GPU node, which another job holds.
+func TestSplitDependsOnTheNodesAJobMayUse(t *testing.T) {
+	for gpuType, want := range map[string]int{"": 1, "small": 0} {
+		c := cluster(1, 4, model.Team{Name: "a", Quota: 8, Weight: 1})
+		c.Nodes[0].GPUType = "big"
+		for _, id := range []string{"s1", "s2"} {
+			c.Nodes = append(c.Nodes, model.Node{ID: id, GPUs: 2, GPUType: "small", Rack: "r"})
+		}
+		big, j := job("big", "a", 0, 4, 10), job("j", "a", 1, 4, 10)
+		big.GPUType, j.GPUType = "big", gpuType
+		m, r := run(t, c, "drf-topo", nil, big, j)
+		r.want(t, map[string]float64{"j": 1})
+		if m.SplitJobs != want {
+			t.Errorf("job of type %q: %d split jobs, want %d", gpuType, m.SplitJobs, want)
+		}
+	}
+}

@@ -306,13 +306,17 @@ func (st *State) Start(j *model.Job, slots []Slot) *Running {
 	return r
 }
 
-// Splits says whether slots put a job on several nodes although one node of
-// that GPU type could hold it.
+// Splits says whether slots put a job on several nodes although one node it
+// may use could hold it.
 func (st *State) Splits(j *model.Job, slots []Slot) bool {
-	first := slots[0].Node
-	if j.GPUs > st.maxNodeByType[st.Nodes[first].Node.GPUType] {
+	largest := st.maxNodeGPUs
+	if j.GPUType != "" {
+		largest = st.maxNodeByType[j.GPUType]
+	}
+	if j.GPUs > largest {
 		return false
 	}
+	first := slots[0].Node
 	for _, s := range slots {
 		if s.Node != first {
 			return true
